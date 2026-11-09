@@ -182,10 +182,10 @@ def run():
             assert page.locator('h1').inner_text()==original[0]['title']
             assert fixture==original
             assert json.loads((ROOT/'data/concerts-2026.json').read_text(encoding='utf-8'))==source_original
-            assert original[1]['id']=='2026-11-08-convent' and original[1]['status']=='scheduled'
+            assert original[1]['id']=='2026-11-08-convent' and original[1]['status']=='cancelled'
             page.goto(base+'concert.html?year=2026&id=missing',wait_until='networkidle')
             assert page.locator('#main h1').inner_text()=='공연을 찾을 수 없습니다.'
-            record('Legacy archive anchor, detail link, unchanged source records, No.5 scheduled status and invalid URL')
+            record('Legacy archive anchor, detail link, unchanged source records, No.5 cancelled status and invalid URL')
             assert not errors,errors
             browser.close()
     finally:

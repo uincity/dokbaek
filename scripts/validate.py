@@ -9,7 +9,15 @@ from unit_data import validate_units
 ROOT=Path(__file__).resolve().parents[1]
 PAGES={'index.html','archive.html','concert.html','unit.html','repertoire.html','members.html','about.html'}
 SOURCE_KEYS={'id','label','type'}
-MEMBER_KEYS={'id','nickname','avatar','roles','rolesStatus','characterRole','sourceIds'}
+MEMBER_KEYS={'id','nickname','displayName','showInIntroduction','avatar','roles','rolesStatus','characterRole','sourceIds'}
+PUBLIC_MEMBER_NAMES={
+    'member-manager':'정민철',
+    'member-rona':'임기덕',
+    'member-berry':'박수연',
+    'member-becky':'허수연',
+    'member-uni':'김현지',
+    'member-kur':'박주영',
+}
 SONG_KEYS={'id','title','composer','composerStatus','artistCredit','genre','aliases','note','sourceIds','fieldEvidence'}
 CONCERT_KEYS={'id','year','no','date','datePrecision','time','title','venue','address','story','introduction','photoEssay','status','visibility','mediaVisibility','participants','setlist','media','rehearsalVideo','moments','sourceIds','fieldEvidence','notes'}
 ENTRY_KEYS={'id','order','songId','kind','originalTitle','title','formats','evidenceStatus','isEncore','credits','guestCredits','creditsStatus','videoUrl','sourceIds','additionalEvents'}
@@ -70,6 +78,11 @@ def validate_data(base=ROOT, manifest_base=ROOT):
     require(site['groupImage'] in allowed,'Group artwork needs allowlist review')
     for m in members:
         keys(m,MEMBER_KEYS,'member');refs(m)
+        if 'displayName' in m:
+            require(m['id'] in PUBLIC_MEMBER_NAMES and m['displayName']==PUBLIC_MEMBER_NAMES[m['id']],
+                    'Unapproved public display name')
+        if 'showInIntroduction' in m:
+            require(isinstance(m['showInIntroduction'],bool),'Invalid member introduction visibility')
         require(m['avatar'] in allowed and m['avatar'].startswith('image/'),'Member avatar needs allowlist review')
         require(m['rolesStatus'] in STATUSES,'Invalid roles status')
         require(not m['roles'] or m['rolesStatus']=='confirmed','Unconfirmed member roles must remain empty')
@@ -107,7 +120,7 @@ def validate_data(base=ROOT, manifest_base=ROOT):
         require(isinstance(credit.get('role'),str) and credit['role'],'Missing credit role')
     for c in concerts:
         keys(c,CONCERT_KEYS,'concert'); refs(c); fields(c)
-        require(c['status'] in {'completed','scheduled'},'Invalid concert status')
+        require(c['status'] in {'completed','scheduled','cancelled'},'Invalid concert status')
         require(c['visibility'] in {'public','public-summary','private'},'Invalid visibility')
         require(c['mediaVisibility'] in {'withheld','reviewed-only'},'Invalid media visibility')
         require(c['no'] is None or isinstance(c['no'],int) and c['no']>0,'Invalid official number')
@@ -164,7 +177,7 @@ def validate_data(base=ROOT, manifest_base=ROOT):
             keys(e,ENTRY_KEYS,'entry');refs(e)
             require(e['kind'] in {'song','event'},'Invalid entry kind')
             require(e['evidenceStatus'] in EVIDENCE and e['creditsStatus'] in STATUSES,'Invalid entry evidence status')
-            require(c['status']!='scheduled' or e['evidenceStatus']!='confirmed','Upcoming concert cannot confirm performance')
+            require(c['status']=='completed' or e['evidenceStatus']!='confirmed','Scheduled or cancelled concerts cannot confirm performance')
             require(isinstance(e['order'],(float,int)) and e['order']>0,'Invalid entry order')
             require(isinstance(e['isEncore'],bool),'Encore must be boolean')
             require(e['kind']!='song' or e['songId'] in song_ids,'Unknown song reference')
@@ -190,11 +203,11 @@ def validate_data(base=ROOT, manifest_base=ROOT):
             require(len(content)>=48 and content[:4]==b'wOF2','Invalid WOFF2 font')
             require(int.from_bytes(content[8:12],'big')==len(content),'Truncated WOFF2 font')
     # Catch private fields in arbitrary nested data as well.
-    text='\n'.join((base/p).read_text(encoding='utf-8') for p in data_files)
-    scan_text(text)
+    for p in data_files:
+        scan_text((base/p).read_text(encoding='utf-8'),member_data=p=='data/members.json')
     return {'files':data_files,'concerts':concerts,'songs':songs,'members':members,'units':units}
 
-def scan_text(text):
+def scan_text(text, *, member_data=False):
     # Only this explicitly authorized public inquiry address is permitted.
     for address in re.findall(r'\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b',text):
         require(address=='uuincity@naver.com','Unapproved email address found')
@@ -202,6 +215,10 @@ def scan_text(text):
         require(not re.search(pattern,text,re.I),'Private information or tracking pattern found')
     terms_file=ROOT/'private-notes'/'privacy-terms.json'
     if terms_file.exists():
+        if member_data:
+            # The validated displayName fields are the only exceptions to the identity scan.
+            names='|'.join(map(re.escape,PUBLIC_MEMBER_NAMES.values()))
+            text=re.sub(r'"displayName"\s*:\s*"(?:'+names+r')"','',text)
         for term in json.loads(terms_file.read_text(encoding='utf-8')):
             require(term not in text,'A private identity term was found')
 
@@ -219,7 +236,7 @@ def validate_dist(base):
     for rel in actual:
         p=base/rel
         if p.suffix in {'.html','.js','.css','.json'}:
-            content=p.read_text(encoding='utf-8');scan_text(content)
+            content=p.read_text(encoding='utf-8');scan_text(content,member_data=rel=='data/members.json')
             if p.suffix=='.css':
                 for target in re.findall(r'url\([\x22\x27]?([^\x22\x27)]+)[\x22\x27]?\)',content):
                     url=urlsplit(target)

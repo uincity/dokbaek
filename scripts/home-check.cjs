@@ -27,13 +27,14 @@ assert.equal(context.concertStatus(rows[1],'2026-10-16'),'completed');
 assert.equal(context.concertStatus(rows[3],'2027-01-01'),'scheduled');
 const actual=JSON.parse(fs.readFileSync('data/concerts-2026.json','utf8'));
 const original=JSON.stringify(actual);
-assert.equal(context.homeSchedule(actual,'2026-10-20').upcoming.map(c=>c.no).join(','),'5');
-assert.equal(context.homeSchedule(actual,'2026-10-20').past.map(c=>c.no).join(','),'4');
-assert.equal(context.homeSchedule(actual,'2026-11-08').upcoming.map(c=>c.no).join(','),'5');
-assert.equal(context.homeSchedule(actual,'2026-11-09').past.map(c=>c.no).join(','),'5,4');
+for (const today of ['2026-10-20','2026-11-08','2026-11-09']) {
+  assert.equal(context.homeSchedule(actual,today).upcoming.length,0);
+  assert.equal(context.homeSchedule(actual,today).past.map(c=>c.no).join(','),'5,4');
+  assert.equal(context.concertStatus(actual[1],today),'cancelled');
+}
 assert.equal(context.seoulToday(new Date('2026-11-08T14:59:59Z')),'2026-11-08');
 assert.equal(context.seoulToday(new Date('2026-11-08T15:00:00Z')),'2026-11-09');
 assert.equal(JSON.stringify(actual),original);
 assert(actual[0].setlist.every(e=>e.evidenceStatus==='confirmed'));
 assert(actual[1].setlist.every(e=>e.evidenceStatus==='planned'));
-console.log('PASS: Seoul midnight, same-day schedule, automatic past classification, No.4/5 ordering, 11 confirmed No.4 songs and planned No.5 songs');
+console.log('PASS: Seoul midnight, same-day schedule, automatic past classification and cancelled No.5 preserved with planned songs');

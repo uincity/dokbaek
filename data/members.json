@@ -2,6 +2,7 @@
   {
     "id": "member-manager",
     "nickname": "매니저",
+    "displayName": "정민철",
     "avatar": "image/매니저(열심남).png",
     "roles": [
       "MC",
@@ -17,6 +18,7 @@
   {
     "id": "member-rona",
     "nickname": "로나짱",
+    "displayName": "임기덕",
     "avatar": "image/로나짱.png",
     "roles": [
       "기타",
@@ -32,6 +34,7 @@
   {
     "id": "member-berry",
     "nickname": "베리짱",
+    "displayName": "박수연",
     "avatar": "image/베리짱.png",
     "roles": [
       "기타"
@@ -46,6 +49,7 @@
   {
     "id": "member-becky",
     "nickname": "베키짱",
+    "displayName": "허수연",
     "avatar": "image/베키짱(기타).png",
     "roles": [
       "기타",
@@ -62,6 +66,7 @@
   {
     "id": "member-uni",
     "nickname": "유니뀨짱",
+    "displayName": "김현지",
     "avatar": "image/유니뀨짱.png",
     "roles": [
       "기타"
@@ -76,6 +81,7 @@
   {
     "id": "member-kur",
     "nickname": "쿠르짱",
+    "displayName": "박주영",
     "avatar": "image/쿠르짱.png",
     "roles": [
       "기타"
@@ -90,6 +96,7 @@
   {
     "id": "member-senyu",
     "nickname": "세뉴짱",
+    "showInIntroduction": false,
     "avatar": "image/세뉴짱.png",
     "roles": [
       "기타"

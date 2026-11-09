@@ -21,9 +21,17 @@ class PublicDataChecks(unittest.TestCase):
     def test_month_precision_cannot_invent_day(self):
         self.check_invalid(lambda d:d['data/concerts-2025.json'][0].update(date='2025-01-01'))
     def test_upcoming_does_not_confirm_performance(self):
-        self.check_invalid(lambda d:next(c for c in d['data/concerts-2026.json'] if c['status']=='scheduled')['setlist'][0].update(evidenceStatus='confirmed'))
+        def confirm_scheduled_song(data):
+            concert=next(c for c in data['data/concerts-2026.json'] if c['status']=='cancelled')
+            concert['status']='scheduled'
+            concert['setlist'][0]['evidenceStatus']='confirmed'
+        self.check_invalid(confirm_scheduled_song)
+    def test_cancelled_does_not_confirm_performance(self):
+        self.check_invalid(lambda d:next(c for c in d['data/concerts-2026.json'] if c['status']=='cancelled')['setlist'][0].update(evidenceStatus='confirmed'))
     def test_real_name_field_not_allowed(self):
         self.check_invalid(lambda d:d['data/members.json'][0].update(realName='private person'))
+    def test_public_display_name_must_match_approved_member(self):
+        self.check_invalid(lambda d:d['data/members.json'][0].update(displayName=d['data/members.json'][1]['displayName']))
     def test_unreviewed_media_not_allowed(self):
         self.check_invalid(lambda d:d['data/concerts-2025.json'][1]['media'][0].update(reviewed=False))
     def test_document_path_not_allowed(self):

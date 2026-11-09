@@ -139,7 +139,7 @@ def run():
                 page.unroute(broken_match)
                 go('index.html')
                 assert page.locator('#small-stages img, #small-stages .unit-media').count()==0
-                assert page.locator('.stat b').all_text_contents()==['7','1','26']
+                assert page.locator('.stat b').all_text_contents()==['7','0','26']
                 record('Reordered events keep their own images; absent media is omitted, failed images show a stable text fallback, home preview remains compact')
                 page.set_viewport_size({'width':1280,'height':900})
             if '--unit-preview' in sys.argv:
@@ -212,19 +212,16 @@ def run():
             assert page.locator('#small-stages').bounding_box()['y']>page.locator('#past-shows').bounding_box()['y']
             record('Small stages: 3 events / 5 songs, exact members and roles, keyboard details, preview ordering and explicit status after 2026')
             go('index.html')
-            assert page.locator('.stat b').all_text_contents()==['7','1','26']
+            assert page.locator('.stat b').all_text_contents()==['7','0','26']
             assert page.locator('.year-card').count()==2
             poster_path='2026/포스터/포스터_수녀원 음악회(20261108)_5.png'
-            assert page.locator('.upcoming-poster img').get_attribute('data-original-src')==poster_path
-            assert page.locator('.upcoming-feature').get_attribute('data-concert-id')=='2026-11-08-convent'
-            assert '2026년 11월 8일(일)' in page.locator('.show-date').inner_text()
-            assert page.locator('#past-shows .concert-preview').first.locator('.preview-main').get_attribute('href').endswith('#2026-10-18-gallery')
-            assert page.locator('#past-shows .concert-preview').first.locator('.pill').inner_text()=='종료 공연'
+            assert page.locator('.upcoming-feature').count()==0
+            past=page.locator('#past-shows .concert-preview')
+            assert past.first.locator('.preview-main').get_attribute('href').endswith('#2026-11-08-convent')
+            assert past.locator('.pill').all_text_contents()==['취소 공연','종료 공연']
+            assert '수녀원 사정' in past.first.inner_text()
             assert page.locator('#past-shows .section-head a').get_attribute('href')=='archive.html?year=2026'
-            assert page.locator('.upcoming-copy .button').last.get_attribute('href').endswith('#2026-11-08-convent-program')
-            assert page.locator('.upcoming-program li').count()==11
-            assert page.locator('.upcoming-poster').bounding_box()['x']>page.locator('.upcoming-copy').bounding_box()['x']
-            assert page.locator('.home-hero .group-art img').get_attribute('data-original-src')=='image/집단적독백밴드 전체사진3.png'
+            assert page.locator('.home-hero .group-art img').get_attribute('data-original-src')=='image/집단적독백밴드 전체사진4.png'
             assert 'Gowun Batang' in page.locator('h1').evaluate('e=>getComputedStyle(e).fontFamily')
             assert page.locator('#upcoming').bounding_box()['y'] < page.locator('.music-highlights').bounding_box()['y']
             assert page.locator('meta[property="og:image"]').get_attribute('content').startswith('https://uincity.github.io/dokbaek/')
@@ -278,16 +275,23 @@ def run():
             go('archive.html?year=2026')
             assert page.locator('[id="2026-10-18-gallery"] .set-item').count()==11
             assert '15:00' in page.locator('[id="2026-10-18-gallery"] .concert-heading').inner_text()
-            assert page.locator('.stat b').all_text_contents()==['2','1','11']
-            assert page.locator('[data-status="scheduled"] .concert-section').count()==1
-            assert page.locator('[data-status="completed"] .concert-section').count()==2
+            assert page.locator('.stat b').all_text_contents()==['2','0','11']
+            assert page.locator('[data-status="scheduled"] .concert-section').count()==0
+            assert page.locator('[data-status="past"] .concert-section').count()==3
+            assert page.locator('[data-status="past"] [id="2026-11-08-convent"] .concert-info .pill').inner_text()=='취소 공연'
+            assert page.locator('.timeline-link[href="#2026-11-08-convent"] .timeline-status').inner_text()=='취소 공연'
+            assert page.locator('.credit').filter(has_text='세뉴짱').count()>0
+            assert page.locator('a.credit[href="members.html#member-senyu"]').count()==0
             assert page.locator('[id="2026-11-08-convent"] .set-item').count()==11
             assert page.locator('[id="2026-10-18-gallery"] .pill').filter(has_text='진행 계획').count()==0
             assert page.locator('[id="2026-11-08-convent"] .pill').filter(has_text='진행 계획').count()==11
             assert page.locator('[id="2026-10-18-gallery"] .concert-info .pill').inner_text()=='종료 공연'
             assert '공연 예정' not in page.locator('[id="2026-10-18-gallery"]').inner_text()
             capture('archive-2026-desktop.png')
-            record('2026: No.4 completed with 11 confirmed performed songs; No.5 remains scheduled with 11 planned songs')
+            go('concert.html?year=2026&id=2026-11-08-convent')
+            assert page.locator('.concert-essay .pill').first.inner_text()=='취소 공연'
+            assert '새 일정은 아직 정해지지 않았습니다' in page.locator('.essay-story').inner_text()
+            record('2026: No.4 completed with 11 confirmed songs; cancelled No.5 retains its planned program and archived credits')
             go('archive.html?year=1900')
             assert '아직 기록되지 않은 해' in page.locator('h1').inner_text()
             go('repertoire.html')
@@ -314,16 +318,20 @@ def run():
             assert '#2025-11-02-gallery-item-07' in page.url
             record('Direct song hash opens history and links to the specific concert song')
             go('members.html#member-manager')
-            assert page.locator('.member-card').count()==7
-            assert '매니저의 무대' in page.locator('#member-detail').inner_text()
+            assert page.locator('.member-card h3').all_text_contents()==['정민철','임기덕','박수연','허수연','김현지','박주영']
+            assert '정민철의 무대' in page.locator('#member-detail').inner_text()
             assert page.locator('#member-detail .history').count()==7
             assert page.locator('#member-detail .empty-state').count()==0
-            record('Seven original member characters, direct member hash and seven manager song participations including small stages')
+            go('members.html#member-senyu')
+            assert page.locator('#member-detail .history').count()==0
+            assert '세뉴짱' not in page.locator('#main').inner_text()
+            record('Six member profiles with real names, direct member hash and seven manager song records including small stages')
             go('members.html#member-berry')
             assert page.locator('#member-detail .history').count()>10
             go('repertoire.html?member=member-berry#beloved')
             assert page.locator('#beloved .history').count()==2
-            assert page.locator('#beloved .credit').filter(has_text='베리짱').count()==2
+            assert page.locator('#beloved .credit').filter(has_text='박수연').count()==2
+            assert page.locator('#filter-member option[value="member-senyu"]').inner_text()=='세뉴짱'
             page.locator('#beloved .history>a').first.click()
             page.wait_for_function("() => document.getElementById('2025-11-02-gallery-item-01') !== null")
             assert page.locator('[id="2025-11-02-gallery-item-01"] .credit').count()==2
@@ -426,6 +434,11 @@ def run():
                     go('index.html');capture('home-mobile-360.png')
                     go('members.html');capture('members-mobile-360.png')
             record('320/360/375/390/430/768/1024/1280px: all pages fit, forms use 16px text, mobile menu stays accessible')
+            # Use a scheduled copy for the upcoming feature and date rollover checks.
+            scheduled_concerts=json.loads((PUBLIC/'data/concerts-2026.json').read_text(encoding='utf-8'))
+            upcoming=next(c for c in scheduled_concerts if c['id']=='2026-11-08-convent')
+            upcoming['status']='scheduled'
+            page.route('**/data/concerts-2026.json',lambda route:route.fulfill(json=scheduled_concerts))
             page.set_viewport_size({'width':360,'height':800});go('index.html')
             assert page.locator('.upcoming-feature .button').first.bounding_box()['y']<800
             page.locator('.menu-toggle').click()
@@ -438,7 +451,6 @@ def run():
                 page.set_viewport_size({'width':width,'height':900});go('index.html')
                 assert page.locator('.upcoming-poster img').evaluate("i=>getComputedStyle(i).objectFit==='contain'")
                 page.locator('.upcoming-program summary').tap()
-                upcoming=next(c for c in json.loads((PUBLIC/'data/concerts-2026.json').read_text(encoding='utf-8')) if c['id']=='2026-11-08-convent')
                 expected=[entry['title'] for entry in upcoming['setlist']]
                 assert page.locator('.upcoming-program li a').all_text_contents()==expected
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -470,11 +482,12 @@ def run():
             assert page.locator('.upcoming-feature').count()==1
             page.clock.set_fixed_time(datetime(2026,11,8,15,tzinfo=timezone.utc));go('archive.html?year=2026')
             assert page.locator('[data-status="scheduled"]').count()==0
-            assert page.locator('[data-status="completed"] .concert-section').count()==2
+            assert page.locator('[data-status="past"] .concert-section').count()==2
             assert page.locator('.concert-section').first.get_attribute('id')=='2026-11-08-convent'
             assert page.locator('[id="2026-11-08-convent"] .pill').filter(has_text='진행 계획').count()==11
             page.clock.set_fixed_time(datetime(2026,10,20,3,tzinfo=timezone.utc))
             page.unroute('**/data/unit-performances.json')
+            page.unroute('**/data/concerts-2026.json')
             record('360×800 upcoming CTA, outside-click menu close, restored group artwork and serif headings, consistent branding/channels, static sharing metadata and expired schedule fallback')
             # Program-book design: mobile disclosures, alternate repertoire views and sticky anchors.
             for width in [360,390]:
@@ -566,7 +579,7 @@ def run():
             page.route('**/image/**',lambda route:route.abort())
             go('members.html')
             page.locator('.member-card').last.scroll_into_view_if_needed()
-            page.wait_for_function("() => document.querySelectorAll('.member-card .image-placeholder').length===7")
+            page.wait_for_function("() => document.querySelectorAll('.member-card .image-placeholder').length===6")
             assert all(item.bounding_box()['height']>=100 for item in page.locator('.member-card .image-wrap').all())
             page.unroute('**/image/**')
             record('Missing images show a neutral placeholder with preserved dimensions')
@@ -583,7 +596,7 @@ def run():
                     assert page.locator('.unit-error[role="alert"]').count()==1
                     assert page.locator('#footer-links .channel-icon').count()==2
                     if path=='index.html':
-                        assert page.locator('.stat b').all_text_contents()==['4','1','26']
+                        assert page.locator('.stat b').all_text_contents()==['4','0','26']
                         assert page.locator('#past-shows .concert-preview').count()==2
                 page.unroute('**/data/unit-performances.json',fail_unit)
             record('Missing, malformed and invalid small-stage JSON shows an accessible error while official home/archive data remains available')

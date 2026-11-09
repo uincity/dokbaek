@@ -1,7 +1,7 @@
 {
   "name": "집단적독백",
   "description": "서로 다른 소리, 함께 쓰는 한 편의 음악. 클래식 기타 밴드 집단적독백의 무대를 기록합니다.",
-  "groupImage": "image/집단적독백밴드 전체사진3.png",
+  "groupImage": "image/집단적독백밴드 전체사진4.png",
   "channels": [
     {
       "label": "YouTube",
@@ -29,7 +29,7 @@
       "year": 2026,
       "title": "우리가 되는 오후",
       "phrase": "혼자였던 노래가 우리가 되는 오후",
-      "description": "고덕우 갤러리에서 나눈 가을의 음악과 수녀님들과 함께하는 작은 나눔 음악회. 기타 선율로 이어가는 2026년의 무대입니다.",
+      "description": "고덕우 갤러리에서 나눈 가을의 음악과 함께 준비한 무대의 기록을 모았습니다.",
       "file": "data/concerts-2026.json",
       "historicalLineup": null
     }

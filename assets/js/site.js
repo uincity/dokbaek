@@ -128,6 +128,12 @@ function songInformation(song) {
 }
 // These original portraits were visually checked; other artwork stays uncropped.
 const facePortraits=new Set(['매니저(열심남).png','로나짱.png','베리짱.png','베키짱(기타).png','유니뀨짱.png','쿠르짱.png','세뉴짱.png'].map(n=>'image/'+n));
+function memberName(member) { return member.displayName || member.nickname; }
+function memberLink(member, text='', className='') {
+  return member.showInIntroduction===false
+    ? el('span',text,className)
+    : link(text,`members.html#${member.id}`,className);
+}
 function credits(entry) {
   const box = el('div',null,'credits');
   const grouped=new Map();
@@ -138,10 +144,10 @@ function credits(entry) {
     grouped.get(member.id).roles.add(credit.role);
   }
   for(const {member,roles} of grouped.values()) {
-    const a = link('',`members.html#${member.id}`,'credit');
+    const a = memberLink(member,'','credit');
     const avatar=image(member.avatar,'','credit-avatar');
     if(facePortraits.has(member.avatar)){avatar.classList.add('face-crop');avatar.dataset.memberId=member.id;}
-    add(a,avatar,add(el('span',null,'credit-text'),el('strong',member.nickname),el('span',[...roles].join(' · '))));box.append(a);
+    add(a,avatar,add(el('span',null,'credit-text'),el('strong',memberName(member)),el('span',[...roles].join(' · '))));box.append(a);
   }
   for(const guest of entry.guestCredits || []) {
     box.append(add(el('span',null,'credit'),add(el('span',null,'credit-text'),el('strong',guest.name),el('span',guest.role))));
@@ -192,8 +198,8 @@ function video(entry) {
 function preview(c) {
   const card=el('article',null,'concert-preview');
   const a=link('',concertLink(c),'preview-main');
-  const scheduled=concertStatus(c)==='scheduled';
-  add(a,el('p',dateText(c),'preview-date'),pill(scheduled ? '공연 예정' : '종료 공연',scheduled?'red':''),el('h3',c.title));
+  const notice=concertNotice(c);
+  add(a,el('p',dateText(c),'preview-date'),pill(notice || '종료 공연',notice?'red':''),el('h3',c.title));
   add(card,a,add(el('p'),venueLink(c.venue)),el('small',c.story));return card;
 }
 function unitParticipants(event) {
@@ -310,7 +316,10 @@ function unitCard(event, compact=false) {
   if(event.description && !compact)body.append(el('p',event.description,'unit-description'));
   if(!compact && event.status==='scheduled')body.append(el('p','함께 나눌 음악을 준비하고 있습니다.','unit-description'));
   const names=el('ul',null,'unit-members');names.setAttribute('aria-label','참여 멤버');
-  for(const person of participants)names.append(add(el('li'),link(person.name,`members.html#${person.member_id}`)));
+  for(const person of participants) {
+    const member=memberMap.get(person.member_id);
+    names.append(add(el('li'),memberLink(member,memberName(member))));
+  }
   add(body,el('p',`${participants.length}명 참여 · ${event.songs.length}곡`,'unit-count'),names);
   if(compact)body.append(el('p',event.songs.map(song=>song.title).join(' · '),'unit-song-preview'));
   else {
@@ -323,7 +332,10 @@ function unitCard(event, compact=false) {
       item.append(songTitle);
       if(song.formats.length)item.append(el('small',song.formats.join(' · '),'unit-format'));
       const players=el('ul',null,'unit-performers');
-      for(const person of song.performers)players.append(add(el('li'),link(person.name,`members.html#${person.member_id}`),el('span',person.roles.join(' · '))));
+      for(const person of song.performers) {
+        const member=memberMap.get(person.member_id);
+        players.append(add(el('li'),memberLink(member,memberName(member)),el('span',person.roles.join(' · '))));
+      }
       item.append(players);list.append(item);
     }
     detail.append(list);add(body,summary,detail);
@@ -394,7 +406,7 @@ function home() {
   const hero=heading('기타로 만나, 함께 웃고, 무대에서 만납니다.','DOKBAEK · ACOUSTIC CLUB','익숙한 노래부터 재즈와 영화음악, 작은 소품곡까지. 클래식 기타로 함께 음악을 즐기는 사람들, 집단적독백입니다.');
   hero.classList.add('home-hero');
   hero.append(add(el('div',null,'actions'),link('공연소식 보기','#upcoming','button primary'),link('지난 공연 보기','#past-shows','button')));
-  hero.append(image(site.groupImage,'집단적독백 일곱 멤버의 단체 캐릭터','group-art',true));
+  hero.append(image(site.groupImage,'집단적독백 밴드 단체 이미지','group-art',true));
   main.append(hero);
   const schedule=homeSchedule(concerts);
   const upcoming=section('다음 공연');upcoming.id='upcoming';upcoming.classList.add('upcoming-section');
@@ -453,12 +465,16 @@ function concertStatus(c, today=seoulToday()) {
   // Display classification only; elapsed time never confirms a song's performance.
   return c.status==='scheduled' && hasConcertDay(c) && c.date<today ? 'completed' : c.status;
 }
+function concertNotice(c) {
+  const status=concertStatus(c);
+  return {scheduled:'공연 예정',cancelled:'취소 공연'}[status] || '';
+}
 function homeSchedule(list, today=seoulToday()) {
   const publicList=list.filter(c=>['public','public-summary'].includes(c.visibility));
   const scheduled=ordered(publicList.filter(c=>concertStatus(c,today)==='scheduled'));
   return {
     upcoming:scheduled.filter(hasConcertDay),
-    past:ordered(publicList.filter(c=>concertStatus(c,today)==='completed')).reverse(),
+    past:ordered(publicList.filter(c=>['completed','cancelled'].includes(concertStatus(c,today)))).reverse(),
     pending:scheduled.filter(c=>!hasConcertDay(c))
   };
 }
@@ -473,7 +489,7 @@ function repertoireTable(list) {
     const row=el('tr'); const title=el('th'); title.scope='row'; title.append(link(songMap.get(id).title,`repertoire.html#${id}`)); row.append(title);
     for (const c of list) {
       const td=el('td'); const entries=c.setlist.filter(e=>e.kind==='song' && e.songId===id);
-      for (const e of entries) { const label=[evidenceText(e) || '수록', concertStatus(c)==='scheduled'?'공연 예정':''].filter(Boolean).join(' · '); const a=link(label,concertLink(c,e)); a.dataset.entryId=e.id; td.append(a); }
+      for (const e of entries) { const label=[evidenceText(e) || '수록',concertNotice(c)].filter(Boolean).join(' · '); const a=link(label,concertLink(c,e)); a.dataset.entryId=e.id; td.append(a); }
       if (!entries.length) td.textContent='—'; row.append(td);
     }
     body.append(row);
@@ -490,7 +506,7 @@ function repertoireViews(list) {
     const records=el('ul');
     for(const {c,e} of occurrences(id,list)) {
       const a=link('',concertLink(c,e));a.dataset.entryId=e.id;
-      const label=[evidenceText(e),concertStatus(c)==='scheduled'?'공연 예정':''].filter(Boolean).join(' · ');
+      const label=[evidenceText(e),concertNotice(c)].filter(Boolean).join(' · ');
       add(a,el('span',`${c.no?`No.${c.no} · `:''}${c.venue}`),label ? el('small',label) : null);
       records.append(add(el('li'),a));
     }
@@ -517,8 +533,8 @@ function concertSection(c, list, index) {
   const s=el('section',null,'concert-section'); s.id=c.id;
   const number=add(el('div',null,'concert-number'),el('small',c.no ? 'NO.' : 'LIVE'),el('span',c.no || '♪'));
   const info=el('div',null,'concert-info');
-  const scheduled=concertStatus(c)==='scheduled';
-  add(info,pill(scheduled?'공연 예정':c.visibility==='public-summary'?'사적 공연 · 요약 기록':'종료 공연',scheduled?'red':''),el('h2',c.title),el('p',dateText(c)),add(el('p'),venueLink(c.venue)));
+  const notice=concertNotice(c);
+  add(info,pill(notice || (c.visibility==='public-summary'?'사적 공연 · 요약 기록':'종료 공연'),notice?'red':''),el('h2',c.title),el('p',dateText(c)),add(el('p'),venueLink(c.venue)));
   if(c.address)info.append(el('p',c.address,'show-address'));
   const cover=el('div',null,'concert-cover');
   const copy=el('div',null,'concert-cover-copy');
@@ -551,13 +567,13 @@ function concertSection(c, list, index) {
     const grid=el('div',null,'print-grid');
     media.forEach(m=>grid.append(printButton(c,m)));materials.append(grid);s.append(materials);
   }
-  s.append(el('h3','무대에 담은 곡들'));
+  s.append(el('h3',c.status==='cancelled'?'취소 전 프로그램':'무대에 담은 곡들'));
   s.append(concertProgram(c));
   if(c.moments?.length) {
     s.append(el('h3','무대에 담은 이야기'));
     s.append(add(el('div',null,'moments'),...c.moments.map(m=>el('p',m,'moment'))));
   }
-  if(!performancePhotos(c).length)s.append(el('p',c.mediaVisibility==='withheld'?'이 공연은 요약 기록만 공개합니다.':c.setlist.some(e=>e.videoUrl)?'곡별 썸네일을 누르면 YouTube에서 공연 영상을 볼 수 있습니다.':'공개가 확인된 현장 사진과 영상은 아직 없습니다.','media-note'));
+  if(c.status!=='cancelled' && !performancePhotos(c).length)s.append(el('p',c.mediaVisibility==='withheld'?'이 공연은 요약 기록만 공개합니다.':c.setlist.some(e=>e.videoUrl)?'곡별 썸네일을 누르면 YouTube에서 공연 영상을 볼 수 있습니다.':'공개가 확인된 현장 사진과 영상은 아직 없습니다.','media-note'));
   s.append(concertEvidence(c));
   const nav=el('nav',null,'concert-pagination'); nav.setAttribute('aria-label',`${c.venue} 이전 다음 공연`);
   if(index>0) nav.append(link(`← ${list[index-1].venue}`,`#${list[index-1].id}`)); else nav.append(el('span'));
@@ -612,7 +628,8 @@ function concertPage() {
   const breadcrumb=el('nav',null,'essay-breadcrumb');breadcrumb.setAttribute('aria-label','현재 위치');
   add(breadcrumb,link('공연 아카이브',`archive.html?year=${c.year}`),el('span','›'),link(String(c.year),`archive.html?year=${c.year}`),el('span','›'),el('span',c.no?`No.${c.no}`:c.venue));
   const hero=heading(photoEssay?.title || c.title,photoEssay?.subtitle || (c.no?`NO.${c.no} · 공연 기록`:'공연 기록'),photoEssay?'':dateText(c));
-  add(hero,add(el('p',null,'essay-venue'),venueLink(c.venue)),c.address?el('p',c.address,'show-address'):null);
+  const notice=concertNotice(c);
+  add(hero,notice?pill(notice,'red'):null,add(el('p',null,'essay-venue'),venueLink(c.venue)),c.address?el('p',c.address,'show-address'):null);
   add(essay,breadcrumb,hero);main.append(essay);
   const photos=performancePhotos(c), failed=new Set();
   const available=()=>photos.filter(m=>!failed.has(m.path));
@@ -706,7 +723,7 @@ function concertPage() {
     add(closing,add(el('p'),el('strong',photoEssay.closing.lead)),el('p',photoEssay.closing.text),add(el('p'),el('em',photoEssay.closing.emphasis)));
     essay.append(closing);
   } else {
-  const story=section('그날의 이야기');story.classList.add('essay-story');
+  const story=section(c.status==='cancelled'?'공연 취소 안내':'그날의 이야기');story.classList.add('essay-story');
   if(c.story)story.append(el('p',c.story,'concert-story'));
   if(c.introduction)story.append(el('p',c.introduction));
   for(const moment of c.moments || [])story.append(el('p',moment));
@@ -746,7 +763,7 @@ function concertPage() {
     add(gallery,grid,status,more);essay.append(gallery);appendBatch();
   }
   }
-  const program=section('무대에 담은 곡들');program.classList.add('essay-program');
+  const program=section(c.status==='cancelled'?'취소 전 프로그램':'무대에 담은 곡들');program.classList.add('essay-program');
   const fold=disclosure(`프로그램 ${c.setlist.length}곡 보기`,'essay-program-fold');fold.open=!photoEssay;
   fold.append(concertProgram(c));program.append(fold);essay.append(program);
   const media=c.mediaVisibility==='reviewed-only'?(c.media||[]).filter(m=>m.reviewed===true && m.type==='image' && m.usage!=='performance-photo' && (!m.visibility || m.visibility==='public')):[];
@@ -778,7 +795,7 @@ function timeline(list) {
   const items=el('ol',null,'concert-timeline');
   for(const c of list) {
     const a=link('',`#${c.id}`,'timeline-link');
-    add(a,el('span',dateText(c),'timeline-date'),add(el('span',null,'timeline-copy'),el('small',c.no?`No.${c.no}`:'공연'),el('strong',c.title),el('span',c.venue||'장소 확인 중')),el('span',concertStatus(c)==='scheduled'?'공연 예정':'종료 공연','timeline-status'),el('span','↗','timeline-arrow'));
+    add(a,el('span',dateText(c),'timeline-date'),add(el('span',null,'timeline-copy'),el('small',c.no?`No.${c.no}`:'공연'),el('strong',c.title),el('span',c.venue||'장소 확인 중')),el('span',concertNotice(c) || '종료 공연','timeline-status'),el('span','↗','timeline-arrow'));
     items.append(add(el('li'),a));
   }
   return items;
@@ -806,11 +823,14 @@ function archive() {
   for(let month=1;month<=12;month++) {
     const inMonth=list.filter(c=>c.date && Number(c.date.split('-')[1])===month);
     const box=el('div',null,`month ${inMonth.length?'':'empty'}`); box.append(el('span',String(month).padStart(2,'0'),'month-number'));
-    for(const c of inMonth) box.append(link(`${c.no ? `No.${c.no} · ` : ''}${c.venue}${concertStatus(c)==='scheduled'?' (예정)':''}`,`#${c.id}`));
+    for(const c of inMonth) {
+      const suffix=c.status==='cancelled'?' (취소)':concertStatus(c)==='scheduled'?' (예정)':'';
+      box.append(link(`${c.no ? `No.${c.no} · ` : ''}${c.venue}${suffix}`,`#${c.id}`));
+    }
     grid.append(box);
   }
   add(cal,grid,el('p','공연을 선택해 그날의 기록을 펼쳐 보세요.','calendar-caption'));navigation.append(cal);main.append(navigation);
-  for(const [items,label,status] of [[schedule.upcoming,'예정 공연','scheduled'],[schedule.past,'지난 공연','completed'],[schedule.pending,'일정 확인 중','pending']]){
+  for(const [items,label,status] of [[schedule.upcoming,'예정 공연','scheduled'],[schedule.past,'지난 공연','past'],[schedule.pending,'일정 확인 중','pending']]){
     if(!items.length)continue;
     const group=section(label);group.classList.add('archive-group');group.dataset.status=status;
     items.forEach(c=>group.append(concertSection(c,list,list.indexOf(c))));main.append(group);
@@ -823,7 +843,8 @@ function history(c,e) {
   add(h,link(`${c.year} · ${c.no?`No.${c.no} · `:''}${c.venue}`,concertLink(c,e)),el('p',dateText(c)),evidenceLabels[e.evidenceStatus] ? pill(evidenceLabels[e.evidenceStatus],'navy') : null);
   const map=venueLink(c.venue);if(map.tagName==='A')h.append(map);
   if(e.title) h.append(el('p',e.title));
-  if(concertStatus(c)==='scheduled')h.append(pill('공연 예정','red'));
+  const notice=concertNotice(c);
+  if(notice)h.append(pill(notice,'red'));
   if(e.isEncore)h.append(pill('앵콜','red'));
   add(h,el('p',(e.formats || []).join(' · ')),credits(e),video(e));
   if(e.originalTitle && e.originalTitle!==songMap.get(e.songId)?.title)h.append(el('small',`자료의 표기 · ${e.originalTitle}`));
@@ -841,14 +862,14 @@ function repertoire() {
     s.value=params.get(name)||''; const l=el('label',label);l.htmlFor=s.id;l.append(s);form.append(l);return s;
   }
   const year=select('연도','year',site.years.map(y=>[String(y.year),String(y.year)]));
-  const member=select('참여 멤버','member',members.map(m=>[m.id,m.nickname]));
+  const member=select('참여 멤버','member',members.map(m=>[m.id,memberName(m)]));
   const formats=[...new Set(concerts.flatMap(c=>c.setlist.filter(e=>e.kind==='song').flatMap(e=>e.formats || [])))].sort();
   const format=select('편성','format',formats.map(f=>[f,f]));
   const bar=el('div',null,'filter-bottom');const count=el('p'); count.setAttribute('role','status');count.setAttribute('aria-live','polite');
   const reset=el('button','필터 초기화','text-button');reset.type='button';add(bar,count,reset);
   const results=el('div');results.id='song-results';
   add(main,form,bar,results);
-  main.append(el('p','멤버 필터는 제공된 공연별 목록에서 닉네임 연결이 확인된 참여를 보여줍니다. 일부 출연진은 확인 중입니다.','source-note'));
+  main.append(el('p','멤버 필터는 공연별 목록에서 확인된 참여 기록을 보여줍니다. 일부 출연진은 확인 중입니다.','source-note'));
   const normalize=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim();
   function matches(c,e) {
     return (!year.value || c.year===Number(year.value)) && (!member.value || e.credits.some(cr=>cr.memberId===member.value)) && (!format.value || e.formats.includes(format.value));
@@ -878,11 +899,12 @@ function repertoire() {
 }
 function memberPage() {
   const roleText=m=>m.roles.join(', ');
-  main.append(heading('일곱 사람, 서로 다른 이야기.','OUR MEMBERS','각자의 닉네임으로 만나는 집단적독백. 참여 기록은 멤버별로 차곡차곡 이어집니다.'));
+  main.append(heading('여섯 사람, 서로 다른 이야기.','OUR MEMBERS','집단적독백 멤버를 소개합니다. 멤버별로 참여 공연과 곡을 찾아볼 수 있습니다.'));
   const grid=el('div',null,'member-grid');
   for(const m of members) {
+    if(m.showInIntroduction===false)continue;
     const a=link('',`#${m.id}`,'member-card');a.dataset.member=m.id;
-    add(a,image(m.avatar,''),el('h3',m.nickname),el('p',roleText(m)));grid.append(a);
+    add(a,image(m.avatar,''),el('h3',memberName(m)),el('p',roleText(m)));grid.append(a);
   }
   main.append(grid);
   const detail=el('section',null,'member-detail');detail.id='member-detail';detail.setAttribute('aria-live','polite');main.append(detail);
@@ -890,14 +912,14 @@ function memberPage() {
     const m=memberMap.get(hashId());
     grid.querySelectorAll('a').forEach(a=>a.setAttribute('aria-current',String(a.dataset.member===m?.id)));
     detail.replaceChildren();
-    if(!m) { add(detail,el('h2','멤버의 기록 찾아보기'),el('p','멤버를 선택하면 참여 공연과 곡을 볼 수 있습니다.','muted'));return; }
-    add(detail,el('h2',`${m.nickname}의 무대`),el('p',roleText(m),'muted'));
+    if(!m || m.showInIntroduction===false) { add(detail,el('h2','멤버의 기록 찾아보기'),el('p','멤버를 선택하면 참여 공연과 곡을 볼 수 있습니다.','muted'));return; }
+    add(detail,el('h2',`${memberName(m)}의 무대`),el('p',roleText(m),'muted'));
     const found=ordered(concerts).flatMap(c=>c.setlist.filter(e=>e.kind==='song' && e.credits.some(cr=>cr.memberId===m.id)).map(e=>({c,e})));
-    if(!found.length)detail.append(el('p','닉네임으로 확인된 참여 기록이 아직 없습니다.','empty-state'));
+    if(!found.length)detail.append(el('p','확인된 참여 기록이 아직 없습니다.','empty-state'));
     for(const {c,e} of found) { const box=history(c,e);box.prepend(link(e.title || songMap.get(e.songId)?.title || e.originalTitle,e.songId?`repertoire.html?member=${m.id}#${e.songId}`:concertLink(c,e)));detail.append(box); }
     const participantConcerts=concerts.filter(c=>c.participants.some(p=>p.memberId===m.id));
     if(participantConcerts.length)detail.append(add(el('div',null,'card-grid'),...participantConcerts.map(preview)));
-    detail.append(link(`${m.nickname} 참여곡 찾아보기 ↗`,`repertoire.html?member=${m.id}`,'button'));
+    detail.append(link(`${memberName(m)} 참여곡 찾아보기 ↗`,`repertoire.html?member=${m.id}`,'button'));
     detail.scrollIntoView({block:'nearest'});
   }
   window.addEventListener('hashchange',choose); choose();
@@ -907,7 +929,7 @@ function about() {
   const moment=(path,alt,caption,eager=false)=>add(el('figure',null,'about-moment'),image(path,alt,'',eager),el('figcaption',caption));
   main.append(moment('image/따뜻한 기타 앙상블 리허설.png','연습실에서 함께 클래식 기타를 연주하는 다섯 사람의 일러스트','서로의 소리에 귀 기울이며, 함께 맞춰 가는 시간.',true));
   const prose=el('div',null,'prose');
-  add(prose,el('h2','이름에 담은 이야기'),el('p','‘집단적 독백’은 여럿이 함께 있어도 각자 자기 이야기를 하는 모습을 가리킵니다. 밴드의 대화도 종종 그렇게 흘러갑니다.'),el('p','하지만 연주할 때는 다릅니다. 서로 다른 소리와 표현을 듣고 맞추며, 하나의 음악을 만들어 갑니다. 집단적독백이라는 이름에는 그 즐거움이 담겨 있습니다.'),el('h2','우리가 남기는 기록'),el('p','작은 가족음악회에서 공개 무대까지, 기타와 노래에 짧은 낭송을 더하며 공연을 준비합니다. 이곳에는 공연의 이야기와 프로그램, 곡마다 이어지는 무대의 이력을 모읍니다.'),el('p','확인된 연주와 인쇄 프로그램, 진행 계획을 구분해 기록합니다. 멤버는 닉네임으로 소개하며, 아직 확인되지 않은 내용은 천천히 채워 갑니다.'),el('p','서로 다른 소리, 함께 쓰는 음악.','about-signature'));
+  add(prose,el('h2','이름에 담은 이야기'),el('p','‘집단적 독백’은 여럿이 함께 있어도 각자 자기 이야기를 하는 모습을 가리킵니다. 밴드의 대화도 종종 그렇게 흘러갑니다.'),el('p','하지만 연주할 때는 다릅니다. 서로 다른 소리와 표현을 듣고 맞추며, 하나의 음악을 만들어 갑니다. 집단적독백이라는 이름에는 그 즐거움이 담겨 있습니다.'),el('h2','우리가 남기는 기록'),el('p','작은 가족음악회에서 공개 무대까지, 기타와 노래에 짧은 낭송을 더하며 공연을 준비합니다. 이곳에는 공연의 이야기와 프로그램, 곡마다 이어지는 무대의 이력을 모읍니다.'),el('p','확인된 연주와 인쇄 프로그램, 진행 계획을 구분해 기록합니다. 아직 확인되지 않은 내용은 천천히 채워 갑니다.'),el('p','서로 다른 소리, 함께 쓰는 음악.','about-signature'));
   const moments=el('div',null,'about-moments');
   add(moments,
     moment('image/카페에서 함께한 따뜻한 셀카.png','카페에 모여 음료와 디저트를 즐기는 멤버들의 단체 셀카 일러스트','음악 밖에서도 이어지는, 우리의 이야기.'),

@@ -830,5 +830,27 @@ export default {
         1122
       ]
     ]
+  },
+  "image/집단적독백밴드 전체사진4.png": {
+    "width": 1672,
+    "height": 941,
+    "variants": [
+      [
+        "image/optimized/dff76d45e71b0ff4-160.webp",
+        160
+      ],
+      [
+        "image/optimized/dff76d45e71b0ff4-480.webp",
+        480
+      ],
+      [
+        "image/optimized/dff76d45e71b0ff4-800.webp",
+        800
+      ],
+      [
+        "image/optimized/dff76d45e71b0ff4-1200.webp",
+        1200
+      ]
+    ]
   }
 };
