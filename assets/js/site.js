@@ -484,8 +484,8 @@ function homeVideoShowcase() {
   // Local approved artwork avoids external thumbnail requests blocked by CSP.
   const picks=[
     {concertId:'2026-10-18-gallery',songId:'gently-by-your-side',thumb:'public-media/2026-10-18-gallery/sketch-04.webp',meta:'2026.10.18 · 고덕우 갤러리'},
-    {concertId:'2026-10-18-gallery',songId:'manha-carnaval',thumb:'public-media/2026-10-18-gallery/sketch-05.webp',meta:'2026.10.18 · 고덕우 갤러리'},
-    {concertId:'2026-10-18-gallery',songId:'trot-medley',thumb:'public-media/2026-10-18-gallery/sketch-06.webp',meta:'2026.10.18 · 고덕우 갤러리'},
+    {concertId:'2026-10-18-gallery',songId:'melodia-noite',thumb:'public-media/2026-10-18-gallery/sketch-05.webp',meta:'2026.10.18 · 고덕우 갤러리'},
+    {concertId:'2026-10-18-gallery',songId:'angae',thumb:'public-media/2026-10-18-gallery/sketch-06.webp',meta:'2026.10.18 · 고덕우 갤러리'},
     {concertId:'unit-sunset-20261024',songId:'ijeoya',thumb:'image/노을음악회1.png',meta:'2026.10.24 · 작은 무대 노을음악회'}
   ];
   const cards=[];
