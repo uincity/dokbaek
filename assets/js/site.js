@@ -116,7 +116,7 @@ function image(path, alt, className='', eager=false, fullResolution=false) {
   if(eager && !fullResolution)img.fetchPriority='high';
   img.addEventListener('error',fallback,{once:true});
   if(info && !fullResolution){
-    img.sizes=className==='credit-avatar' ? '68px' : className==='member-profile-avatar' ? '168px' : className==='print-image' ? '(min-width:768px) 240px, 45vw' : className==='group-art' ? '(min-width:1200px) 1120px, calc(100vw - 40px)' : className==='video-showcase-thumb' || className==='video-showcase-thumb is-poster' ? '(min-width:1024px) 320px, (min-width:600px) 46vw, calc(100vw - 40px)' : className==='year-highlight-thumb' ? '(min-width:820px) 520px, calc(100vw - 40px)' : page==='members' ? '(min-width:1000px) 160px, (min-width:431px) 28vw, 42vw' : eager ? '(min-width:1200px) 1120px, calc(100vw - 40px)' : 'auto, (min-width:1200px) 1120px, calc(100vw - 40px)';
+    img.sizes=className==='credit-avatar' ? '68px' : className==='member-profile-avatar' ? '168px' : className==='video-card-img' || className==='video-card-img is-poster' ? '120px' : className==='print-image' ? '(min-width:768px) 240px, 45vw' : className==='group-art' ? '(min-width:1200px) 1120px, calc(100vw - 40px)' : className==='video-showcase-thumb' || className==='video-showcase-thumb is-poster' ? '(min-width:1024px) 320px, (min-width:600px) 46vw, calc(100vw - 40px)' : className==='year-highlight-thumb' ? '(min-width:820px) 520px, calc(100vw - 40px)' : page==='members' ? '(min-width:1000px) 160px, (min-width:431px) 28vw, 42vw' : eager ? '(min-width:1200px) 1120px, calc(100vw - 40px)' : 'auto, (min-width:1200px) 1120px, calc(100vw - 40px)';
     img.srcset=info.variants.map(([src,width])=>`${src} ${width}w`).join(', ');
     img.src=info.variants.at(-1)[0];
   }else img.src=path.split('/').map(encodeURIComponent).join('/');
@@ -257,18 +257,33 @@ function openYoutubeDialog(info, title, trigger) {
   frame.referrerPolicy='strict-origin-when-cross-origin';
   openDialog(title || '공연 영상',frame,trigger);
 }
-function video(entry) {
+function video(entry, concert=null) {
   const info=parseYoutubeInfo(entry.videoUrl);
   if (!info) return null;
   const title=entry.title || songMap.get(entry.songId)?.title || entry.originalTitle || '공연';
+  const thumbInfo=concert ? concertThumbInfo(concert) : null;
   const card=el('div',null,'video-card');
-  const thumbnail=external(`${title} · YouTube에서 보기`,info.url);thumbnail.className='video-thumbnail';
-  const img=el('img');img.src=`https://i.ytimg.com/vi/${info.id}/hqdefault.jpg`;img.alt=`${title} 공연 영상 썸네일`;img.loading='lazy';img.decoding='async';
-  img.addEventListener('error',()=>img.remove(),{once:true});
-  thumbnail.replaceChildren(img,el('span','YouTube에서 보기 ↗','video-caption'));
-  card.append(thumbnail);
-  const b=el('button','공연 영상 보기','button video-button');
-  b.addEventListener('click',()=>openYoutubeDialog(info,title,b)); card.append(b);return card;
+  // Compact local-artwork bar avoids external thumbnail requests blocked by CSP.
+  const trigger=el('button',null,'video-card-thumb');trigger.type='button';
+  trigger.setAttribute('aria-label',`${title} · 공연 영상 보기`);
+  if(thumbInfo) {
+    trigger.append(image(thumbInfo.path,`${title} 공연 이미지`,`video-card-img${thumbInfo.fit==='contain'?' is-poster':''}`));
+  } else {
+    trigger.append(add(el('span',null,'video-card-img is-typographic'),el('small',concert?.no?`NO.${concert.no}`:'LIVE'),el('strong','영상')));
+  }
+  const play=el('span',null,'video-play-badge is-sm');play.append(playIcon());
+  trigger.append(play);
+  trigger.addEventListener('click',()=>openYoutubeDialog(info,title,trigger));
+  const body=el('div',null,'video-card-body');
+  const meta=add(el('div',null,'video-card-meta'),el('strong','공연 영상'),info.startLabel?pill(info.startLabel,'navy'):null);
+  const actions=el('div',null,'video-card-actions');
+  const b=el('button','공연 영상 보기','button video-button');b.type='button';
+  b.addEventListener('click',()=>openYoutubeDialog(info,title,b));
+  const ext=external('YouTube에서 보기 ↗',info.url);ext.className='video-card-ext';
+  add(actions,b,ext);
+  add(body,meta,actions);
+  add(card,trigger,body);
+  return card;
 }
 function preview(c) {
   const card=el('article',null,'concert-preview');
@@ -412,7 +427,8 @@ function unitCard(event, compact=false) {
         players.append(add(el('li'),memberLink(member,memberName(member)),el('span',person.roles.join(' · '))));
       }
       item.append(players);
-      const v=video({videoUrl:song.videoUrl,title:song.title,songId:song.song_id,originalTitle:song.source_title});
+      const adaptedConcert=concerts.find(c=>c.unitEventId===event.id) || unitConcert(event);
+      const v=video({videoUrl:song.videoUrl,title:song.title,songId:song.song_id,originalTitle:song.source_title},adaptedConcert);
       if(v)item.append(v);
       list.append(item);
     }
@@ -766,7 +782,7 @@ function concertProgram(c) {
     if(entry.isEncore) badges.append(pill('앵콜','red'));
     if(evidenceLabels[entry.evidenceStatus]) badges.append(pill(evidenceLabels[entry.evidenceStatus],'navy'));
     body.append(badges);
-    add(body,credits(entry),video(entry));
+    add(body,credits(entry),video(entry,c));
     const extraSources=(entry.sourceIds||[]).filter(id=>!(c.sourceIds||[]).includes(id));
     if(song || entry.additionalEvents?.length) {
       const story=disclosure('곡 이야기','song-story');
@@ -1019,55 +1035,161 @@ function history(c,e) {
   const notice=concertNotice(c);
   if(notice)h.append(pill(notice,'red'));
   if(e.isEncore)h.append(pill('앵콜','red'));
-  add(h,el('p',(e.formats || []).join(' · ')),credits(e),video(e));
+  add(h,el('p',(e.formats || []).join(' · ')),credits(e),video(e,c));
   if(e.originalTitle && e.originalTitle!==songMap.get(e.songId)?.title)h.append(el('small',`자료의 표기 · ${e.originalTitle}`));
   for(const extra of e.additionalEvents || [])h.append(el('p',`부가 이벤트 · ${extra.title}`));
   h.append(el('p',`근거 · ${sources(e.sourceIds)}`,'source-note')); return h;
 }
+const GENRE_GROUPS=['클래식·기타','재즈·보사노바','가요·포크·발라드','OST·크로스오버','라틴·팝·기타'];
+function songGenreGroup(genre) {
+  const g=(genre || '').toLowerCase();
+  if(g.includes('bossa') || g.includes('jazz'))return '재즈·보사노바';
+  if(g.includes('ost') || g.includes('popera') || g.includes('crossover') || g.includes('new age'))return 'OST·크로스오버';
+  if(g.includes('k-pop') || g.includes('ballad') || g.includes('folk') || g.includes('trot') || g.includes('ccm'))return '가요·포크·발라드';
+  if(g.includes('classical') || g.includes('spanish guitar'))return '클래식·기타';
+  return '라틴·팝·기타';
+}
 function repertoire() {
-  main.append(heading('곡에서 시작하는 기록.','REPERTOIRE','한 곡이 여러 무대를 이어갑니다. 곡을 열어 공연마다 달랐던 편성과 이야기를 찾아보세요.'));
-  const form=el('form',null,'filters'); form.setAttribute('role','search'); form.addEventListener('submit',e=>e.preventDefault());
-  const query=el('input'); query.type='search'; query.id='song-query'; query.placeholder='곡명 또는 원본 표기'; query.value=params.get('q')||'';
+  main.append(heading('곡에서 시작하는 기록.','REPERTOIRE','한 곡이 여러 무대를 이어갑니다. 장르와 연주 영상, 공연별 편성을 한곳에서 찾아보세요.'));
+  const repSongs=songs.filter(s=>memberRepertoireIds().has(s.id));
+  const songMeta=new Map(repSongs.map(song=>{
+    const allRows=occurrences(song.id);
+    const completedRows=allRows.filter(({c})=>concertStatus(c)==='completed');
+    const hasVideo=completedRows.some(({e})=>Boolean(parseYoutubeInfo(e.videoUrl)));
+    return [song.id,{allRows,completedCount:completedRows.length,hasVideo,group:songGenreGroup(song.genre)}];
+  }));
+  const videoSongCount=repSongs.filter(s=>songMeta.get(s.id).hasVideo).length;
+  const multiSongs=repSongs
+    .filter(s=>songMeta.get(s.id).completedCount>=2)
+    .sort((a,b)=>songMeta.get(b.id).completedCount-songMeta.get(a.id).completedCount || a.title.localeCompare(b.title,'ko'));
+  // Summary stats strip
+  const summaryGrid=el('div',null,'rep-stats-grid');
+  for(const [val,label,note] of [
+    [`${repSongs.length}곡`,'전체 레퍼토리','멤버 참여곡 기준'],
+    [`${videoSongCount}곡`,'영상 있는 곡','완료 무대 기준'],
+    [`${multiSongs.length}곡`,'2회 이상 연주','여러 무대를 이은 곡']
+  ]) {
+    summaryGrid.append(add(el('div',null,'member-stat-card'),el('b',val),el('span',label),el('small',note)));
+  }
+  main.append(summaryGrid);
+  // Signature multi-performed songs quick jump
+  if(multiSongs.length) {
+    const sig=el('section',null,'rep-signature');
+    sig.setAttribute('aria-label','자주 무대에 오른 곡');
+    sig.append(el('h2','자주 무대에 오른 곡'));
+    const sigGrid=el('div',null,'rep-signature-chips');
+    for(const song of multiSongs.slice(0,6)) {
+      const count=songMeta.get(song.id).completedCount;
+      const chip=el('button',null,'rep-sig-chip');chip.type='button';
+      add(chip,el('strong',song.title),el('span',`${count}회`));
+      chip.addEventListener('click',()=>{
+        query.value='';year.value='';member.value='';format.value='';
+        activeGenre='';videoOnly.checked=false;syncGenreChips();
+        render(true);
+        const target=document.getElementById(song.id);
+        if(target){target.open=true;target.scrollIntoView({behavior:'smooth',block:'start'});target.querySelector('summary')?.focus({preventScroll:true});}
+      });
+      sigGrid.append(chip);
+    }
+    sig.append(sigGrid);
+    main.append(sig);
+  }
+  const form=el('form',null,'filters rep-filters'); form.setAttribute('role','search'); form.addEventListener('submit',e=>e.preventDefault());
+  const query=el('input'); query.type='search'; query.id='song-query'; query.placeholder='곡명 · 작곡가 · 장르 · 설명'; query.value=params.get('q')||'';
   const searchLabel=el('label','곡 찾기'); searchLabel.htmlFor=query.id; searchLabel.append(query); form.append(searchLabel);
-  function select(label,name,options) {
+  function select(label,name,options,defaultLabel='전체') {
     const s=el('select');s.id=`filter-${name}`;s.name=name;
-    for(const [value,text] of [['','전체'],...options]) { const o=el('option',text);o.value=value;s.append(o); }
-    s.value=params.get(name)||''; const l=el('label',label);l.htmlFor=s.id;l.append(s);form.append(l);return s;
+    for(const [value,text] of (defaultLabel?[['',defaultLabel],...options]:options)) { const o=el('option',text);o.value=value;s.append(o); }
+    s.value=params.get(name) || (defaultLabel ? '' : options[0]?.[0] || '');
+    const l=el('label',label);l.htmlFor=s.id;l.append(s);form.append(l);return s;
   }
   const year=select('연도','year',site.years.map(y=>[String(y.year),String(y.year)]));
   const member=select('참여 멤버','member',members.map(m=>[m.id,memberName(m)]));
   const formats=[...new Set(concerts.flatMap(c=>c.setlist.filter(e=>e.kind==='song').flatMap(e=>e.formats || [])))].sort();
   const format=select('편성','format',formats.map(f=>[f,f]));
-  const bar=el('div',null,'filter-bottom');const count=el('p'); count.setAttribute('role','status');count.setAttribute('aria-live','polite');
-  const reset=el('button','필터 초기화','text-button');reset.type='button';add(bar,count,reset);
+  const sort=select('정렬','sort',[['default','기본순'],['popular','많이 연주된 순'],['title','가나다순']],null);
+  let activeGenre=GENRE_GROUPS.includes(params.get('genre'))?params.get('genre'):'';
+  const genreBar=el('div',null,'rep-genre-chips');genreBar.setAttribute('role','group');genreBar.setAttribute('aria-label','장르 필터');
+  const genreButtons=[];
+  const syncGenreChips=()=>genreButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.genre===activeGenre)));
+  for(const [val,label] of [['','전체'],...GENRE_GROUPS.map(g=>[g,g])]) {
+    const btn=el('button',label,'rep-genre-chip');btn.type='button';btn.dataset.genre=val;
+    btn.addEventListener('click',()=>{activeGenre=val;syncGenreChips();render(true);});
+    genreButtons.push(btn);genreBar.append(btn);
+  }
+  syncGenreChips();
+  const bar=el('div',null,'filter-bottom rep-toolbar');const count=el('p'); count.setAttribute('role','status');count.setAttribute('aria-live','polite');
+  const tools=el('div',null,'rep-toolbar-actions');
+  const videoLabel=el('label',null,'rep-video-toggle');
+  const videoOnly=el('input');videoOnly.type='checkbox';videoOnly.id='filter-video';videoOnly.checked=params.get('video')==='1';
+  add(videoLabel,videoOnly,el('span',`영상 있는 곡만 (${videoSongCount})`));
+  const expandAll=el('button','모두 펼치기','text-button');expandAll.type='button';
+  const reset=el('button','필터 초기화','text-button');reset.type='button';
+  add(tools,videoLabel,expandAll,reset);
+  add(bar,count,tools);
   const results=el('div');results.id='song-results';
-  add(main,form,bar,results);
+  add(main,form,genreBar,bar,results);
   main.append(el('p','멤버 필터는 공연별 목록에서 확인된 참여 기록을 보여줍니다. 일부 출연진은 확인 중입니다.','source-note'));
   const normalize=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim();
   function matches(c,e) {
     return (!year.value || c.year===Number(year.value)) && (!member.value || e.credits.some(cr=>cr.memberId===member.value)) && (!format.value || e.formats.includes(format.value));
   }
+  let allExpanded=false;
+  function updateExpandButton() {
+    const cards=[...results.querySelectorAll('.song-card')];
+    expandAll.hidden=!cards.length;
+    allExpanded=cards.length>0 && cards.every(d=>d.open);
+    expandAll.textContent=allExpanded?'모두 접기':'모두 펼치기';
+  }
   function render(updateUrl=false) {
     results.replaceChildren();let n=0;const q=normalize(query.value);
-    for(const song of songs.filter(s=>memberRepertoireIds().has(s.id))) {
-      if(q && ![song.title,...song.aliases].some(t=>normalize(t).includes(q))) continue;
-      const rows=occurrences(song.id).filter(({c,e})=>matches(c,e));if(!rows.length)continue;n++;
+    const matched=[];
+    for(const song of repSongs) {
+      const meta=songMeta.get(song.id);
+      if(activeGenre && meta.group!==activeGenre) continue;
+      const haystack=[song.title,...(song.aliases || []),song.artistCredit || '',song.composer || '',song.genre || '',meta.group || '',song.note || ''];
+      if(q && !haystack.some(t=>normalize(t).includes(q))) continue;
+      const rows=meta.allRows.filter(({c,e})=>matches(c,e));if(!rows.length)continue;
+      const hasCompletedVideo=rows.some(({c,e})=>concertStatus(c)==='completed' && Boolean(parseYoutubeInfo(e.videoUrl)));
+      if(videoOnly.checked && !hasCompletedVideo) continue;
+      matched.push({song,meta,rows,hasCompletedVideo,completedRows:rows.filter(({c})=>concertStatus(c)==='completed').length});
+    }
+    if(sort.value==='popular')matched.sort((a,b)=>b.completedRows-a.completedRows || b.rows.length-a.rows.length || a.song.title.localeCompare(b.song.title,'ko'));
+    else if(sort.value==='title')matched.sort((a,b)=>a.song.title.localeCompare(b.song.title,'ko'));
+    for(const {song,rows,hasCompletedVideo,completedRows} of matched) {
+      n++;
       const card=el('details',null,'song-card');card.id=song.id;
-      const title=add(el('span'),el('strong',song.title),el('small',song.artistCredit || song.composer || '작곡 정보 확인 중'));
-      add(card,add(el('summary'),title,el('span',`${rows.length}개 기록`,'history-count')),
+      const metaRow=add(el('span',null,'song-meta-line'),
+        el('small',song.artistCredit || song.composer || '작곡 정보 확인 중'),
+        song.genre?pill(song.genre,'navy'):null);
+      const title=add(el('span'),el('strong',song.title),metaRow);
+      const badges=el('span',null,'song-badges');
+      if(hasCompletedVideo)badges.append(pill('영상','video-pill'));
+      const countText=completedRows>0?`완료 ${completedRows}회${rows.length>completedRows?` · 전체 ${rows.length}`:''}`:'취소·예정만';
+      badges.append(el('span',countText,`history-count${completedRows===0?' is-muted-status':''}`));
+      add(card,add(el('summary'),title,badges),
         add(el('div',null,'song-body'),songInformation(song),...rows.map(({c,e})=>history(c,e))));
+      card.addEventListener('toggle',updateExpandButton);
       results.append(card);
     }
     count.textContent=`${n}곡 · 선택한 조건의 공연 기록`;
     if(!n)results.append(el('p','조건에 맞는 곡이 없습니다. 검색어나 필터를 바꿔 주세요.','empty-state'));
+    updateExpandButton();
     if(updateUrl) {
-      const next=new URLSearchParams();for(const [k,v] of [['q',query.value],['year',year.value],['member',member.value],['format',format.value]])if(v)next.set(k,v);
+      const next=new URLSearchParams();
+      for(const [k,v] of [['q',query.value],['year',year.value],['member',member.value],['format',format.value],['genre',activeGenre],['sort',sort.value==='default'?'':sort.value],['video',videoOnly.checked?'1':'']])if(v)next.set(k,v);
       window.history.replaceState(null,'',`repertoire.html${next.size?'?'+next:''}${location.hash}`);
     }
     revealHash(false);
   }
-  query.addEventListener('input',()=>render(true));[year,member,format].forEach(s=>s.addEventListener('change',()=>render(true)));
-  reset.addEventListener('click',()=>{query.value='';year.value='';member.value='';format.value='';render(true);query.focus();});
+  query.addEventListener('input',()=>render(true));
+  [year,member,format,sort,videoOnly].forEach(s=>s.addEventListener('change',()=>render(true)));
+  expandAll.addEventListener('click',()=>{
+    const targetOpen=!allExpanded;
+    results.querySelectorAll('.song-card').forEach(d=>{d.open=targetOpen;});
+    updateExpandButton();
+  });
+  reset.addEventListener('click',()=>{query.value='';year.value='';member.value='';format.value='';sort.value='default';activeGenre='';videoOnly.checked=false;syncGenreChips();render(true);query.focus();});
   render();
 }
 function concertThumbInfo(c) {

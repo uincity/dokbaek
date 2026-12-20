@@ -148,7 +148,7 @@ details>summary::-webkit-details-marker{display:none}details>summary::after{cont
 .cover-print-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
 .print-button{background:transparent;border:1px solid var(--line);padding:8px;text-align:left;border-radius:3px;color:var(--ink);min-width:0}
 .print-image{width:100%;aspect-ratio:2/3;background:var(--paper)}.print-image img{width:100%;height:100%;object-fit:contain}
-.print-caption{display:flex;justify-content:space-between;font-size:.8125rem;margin-top:8px;gap:8px;line-height:1.6}
+.print-caption{display:flex;justify-content:space-between;font-size:.8125rem;margin-top:8px;gap:8px;line-height:1.6}.print-caption>span:last-child{white-space:nowrap;flex:none}
 .cover-poster{align-self:start;border:0;padding:0}.cover-poster .print-image{aspect-ratio:2/3}.concert-media{display:none}
 .print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:10px 0 16px}
 .notice{border-left:2px solid var(--brass);padding:8px 16px;margin:22px 0;color:var(--muted);font-size:.9375rem}.notice p{margin:4px 0;line-height:1.8}
@@ -184,9 +184,27 @@ input:focus,select:focus{border-color:var(--walnut)}.filter-bottom{display:flex;
 .song-card>summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;column-gap:16px;row-gap:3px;padding:22px 0}.song-card>summary>span:first-child{display:contents}
 .song-card summary strong{grid-column:1;grid-row:1;min-width:0;font-size:1.1rem;display:block;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}.song-card summary small{grid-column:1;grid-row:2;font-size:.875rem;display:block;margin:0}
 .song-card>summary::after{grid-column:3;grid-row:1;margin-left:0}.song-card .history-count{grid-column:2;grid-row:1;font-size:.8125rem;margin-left:0;white-space:nowrap}.song-body{padding:0 0 24px}.song-description{font-size:1rem;color:var(--muted)}
-.history{border-left:2px solid var(--brass);padding:6px 0 6px 18px;margin:18px 0;font-size:1rem}.history p{margin:8px 0;font-size:.9375rem}.history>a{font-weight:500;display:inline-block;min-height:44px;line-height:1.8;padding-top:8px}
+.history{border-left:2px solid var(--brass);padding:6px 0 6px 18px;margin:18px 0;font-size:1rem}.history p{margin:8px 0;font-size:.9375rem}.history>a{font-weight:500;display:inline-block;min-height:44px;line-height:1.8;padding-top:8px}.history>a.venue-link{display:inline-flex;align-items:center;padding-top:0;margin-right:8px;vertical-align:middle}
 .rehearsal-video{max-width:760px;margin:20px 0 32px}.rehearsal-video .image-wrap{display:block}.rehearsal-video img{object-fit:contain}
-.video-card{margin:16px 0;max-width:360px;width:100%}.video-thumbnail{display:block;overflow:hidden;border:1px solid var(--line);border-radius:3px;background:var(--card);text-decoration:none}.video-thumbnail img{width:100%;aspect-ratio:16/9;object-fit:cover}.video-caption{display:block;padding:9px 12px;font-size:.875rem;color:var(--walnut)}
+.video-card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;margin:14px 0;max-width:460px;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.video-card-thumb{position:relative;display:block;width:112px;height:74px;padding:0;border:0;border-radius:7px;overflow:hidden;background:var(--surface-soft);cursor:pointer;flex:none}
+.video-card-img{display:block;width:100%;height:100%}
+.video-card-img img{width:100%;height:100%;object-fit:cover}
+.video-card-img.is-poster{padding:3px;background:var(--surface-soft)}
+.video-card-img.is-poster img{object-fit:contain}
+.video-card-img.is-typographic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:var(--surface-warm);color:var(--walnut)}
+.video-card-img.is-typographic small{font-size:.625rem;letter-spacing:.08em;color:var(--muted)}
+.video-card-img.is-typographic strong{font:700 .875rem var(--serif);color:var(--walnut)}
+.video-play-badge.is-sm{width:34px;height:34px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.video-play-badge.is-sm svg{width:14px;height:14px}
+.video-card-body{display:flex;flex-direction:column;gap:6px;min-width:0}
+.video-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.875rem}
+.video-card-meta .pill{margin:0;padding:1px 7px;font-size:.75rem}
+.video-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.video-card-actions .video-button{margin:0;padding:6px 12px;min-height:40px;font-size:.8125rem}
+.video-card-ext{display:inline-flex;align-items:center;min-height:40px;font-size:.8125rem;color:var(--muted);text-decoration:none}
+.video-card-ext:hover{color:var(--walnut);text-decoration:underline}
+@media(max-width:420px){.video-card{grid-template-columns:96px minmax(0,1fr);gap:10px;padding:8px}.video-card-thumb{width:96px;height:66px}}
 .empty-state{padding:28px 16px;border:1px solid var(--line);color:var(--muted);text-align:center;font-size:1rem}
 .member-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:26px 0 38px}
 .member-card{display:flex;flex-direction:column;padding:22px 14px;border:1px solid var(--line);background:var(--card);border-radius:3px;text-decoration:none;text-align:center}
@@ -593,3 +611,35 @@ main,article,section,.card-grid>*{min-width:0;overflow-wrap:anywhere}
 .video-showcase-thumb.is-typographic strong{font:700 1.15rem/1.4 var(--serif);color:var(--walnut)}
 @media(min-width:600px){.member-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:960px){.member-video-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Repertoire overview, signature chips, genre filter chips and upgraded song cards. */
+.rep-stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 24px}
+@media(max-width:520px){.rep-stats-grid{grid-template-columns:minmax(0,1fr)}}
+.rep-signature{margin:0 0 26px;padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.rep-signature h2{font:600 1rem/1.5 var(--sans);margin:0 0 12px;color:var(--ink)}
+.rep-signature-chips{display:flex;flex-wrap:wrap;gap:8px}
+.rep-sig-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;min-height:42px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:.875rem}
+.rep-sig-chip:hover{border-color:var(--walnut);background:var(--surface-hover)}
+.rep-sig-chip strong{font-weight:600}
+.rep-sig-chip span{color:var(--walnut);font-size:.8125rem;font-weight:600;font-variant-numeric:tabular-nums}
+.rep-filters{grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.rep-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.rep-filters label:first-child{grid-column:1/-1}}
+.rep-genre-chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.rep-genre-chip{padding:7px 14px;min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:.875rem;font-weight:500}
+.rep-genre-chip:hover{border-color:var(--walnut);color:var(--walnut)}
+.rep-genre-chip[aria-pressed="true"]{background:var(--walnut);border-color:var(--walnut);color:var(--card)}
+.rep-toolbar{flex-wrap:wrap}
+.rep-toolbar-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.rep-video-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:.875rem;color:var(--ink);cursor:pointer;white-space:nowrap}
+.rep-video-toggle input{display:inline-block;width:18px;height:18px;min-height:18px;margin:0;accent-color:var(--walnut)}
+.song-meta-line{grid-column:1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.song-meta-line .pill{margin:0;padding:1px 7px;font-size:.75rem;line-height:1.5}
+.song-badges{grid-column:2;grid-row:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.song-badges .pill{margin:0;padding:1px 7px;font-size:.75rem;line-height:1.5}
+.pill.video-pill{border-color:var(--walnut);color:var(--walnut);background:var(--surface-sage);font-weight:600}
+.history-count.is-muted-status{color:var(--red)}
+@media(max-width:520px){
+  .song-card>summary{grid-template-columns:minmax(0,1fr) auto}
+  .song-badges{grid-column:1;grid-row:3;justify-content:flex-start;margin-top:4px}
+  .song-card>summary::after{grid-column:2;grid-row:1}
+}
