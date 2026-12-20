@@ -220,7 +220,7 @@ function unitConcert(event) {
       title:song.title,originalTitle:song.source_title,formats:song.formats || [],
       evidenceStatus:event.status==='completed'?'confirmed':'planned',isEncore:false,
       credits:credits(song.performers),creditsStatus:'confirmed',guestCredits:[],
-      videoUrl:null,sourceIds:['unit-performance-list'],additionalEvents:[]
+      videoUrl:song.videoUrl || null,sourceIds:['unit-performance-list'],additionalEvents:[]
     })),
     media:(event.media || []).map(m=>m.type==='image' && m.usage==='sketch'
       ? {...m,usage:'performance-photo',alt:m.label}:m),
@@ -336,7 +336,10 @@ function unitCard(event, compact=false) {
         const member=memberMap.get(person.member_id);
         players.append(add(el('li'),memberLink(member,memberName(member)),el('span',person.roles.join(' · '))));
       }
-      item.append(players);list.append(item);
+      item.append(players);
+      const v=video({videoUrl:song.videoUrl,title:song.title,songId:song.song_id,originalTitle:song.source_title});
+      if(v)item.append(v);
+      list.append(item);
     }
     detail.append(list);add(body,summary,detail);
   }

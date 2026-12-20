@@ -1,6 +1,7 @@
 """Shared validation for small stages; no workbook/browser dependencies."""
 from datetime import date
 from pathlib import PurePosixPath
+from urllib.parse import urlsplit
 import re
 
 
@@ -35,7 +36,11 @@ def validate_units(events, songs, members, approved_media=()):
         require(isinstance(event.get('songs'), list) and event['songs'], f'{label}: empty program')
         orders = set()
         for song in event['songs']:
-            require(not set(song) - {'order', 'title', 'song_id', 'source_title', 'source_performers', 'formats', 'performers'}, f'{label}: unsupported song fields')
+            require(not set(song) - {'order', 'title', 'song_id', 'source_title', 'source_performers', 'formats', 'performers', 'videoUrl'}, f'{label}: unsupported song fields')
+            if song.get('videoUrl') is not None:
+                require(text(song['videoUrl']), f'{label}: invalid song video URL')
+                url = urlsplit(song['videoUrl'])
+                require(url.scheme == 'https' and url.hostname in {'youtube.com', 'www.youtube.com', 'youtu.be'}, f'{label}: video must be a reviewed YouTube link')
             require(type(song.get('order')) is int and song['order'] > 0 and song['order'] not in orders, f'{label}: duplicate/invalid program order')
             orders.add(song['order'])
             for field in ('title', 'source_title', 'source_performers'):

@@ -97,10 +97,18 @@ def build_events(rows, songs, members, previous, approved_media=()):
         match = matches[0] if matches else None
         if not match:
             print(f'WARNING: no existing song ID for {title}; retaining standalone title', file=sys.stderr)
-        event['songs'].append({'order': len(event['songs']) + 1,
+        song_order = len(event['songs']) + 1
+        song_entry = {'order': song_order,
             'title': match['title'] if match else title, 'song_id': match['id'] if match else None,
             'source_title': str(raw_title), 'source_performers': str(raw_performers),
-            'formats': formats, 'performers': parse_performers(str(raw_performers), members)})
+            'formats': formats, 'performers': parse_performers(str(raw_performers), members)}
+        if category in old:
+            # 기존 곡에 수동으로 연결된 영상 링크가 있으면 재임포트 시 유지합니다.
+            prev_song = next((s for s in old[category].get('songs', [])
+                              if s.get('order') == song_order and s.get('source_title') == str(raw_title)), None)
+            if prev_song and 'videoUrl' in prev_song:
+                song_entry['videoUrl'] = prev_song['videoUrl']
+        event['songs'].append(song_entry)
     require(not set(old) - set(events), f'Worksheet removed existing events: {set(old) - set(events)}; resolve explicitly before importing')
     result = sorted(events.values(), key=lambda e: (e['date'], e['id']))
     validate_units(result, songs, members, approved_media)
