@@ -643,3 +643,54 @@ main,article,section,.card-grid>*{min-width:0;overflow-wrap:anywhere}
   .song-badges{grid-column:1;grid-row:3;justify-content:flex-start;margin-top:4px}
   .song-card>summary::after{grid-column:2;grid-row:1}
 }
+
+/* Archive year stats, timeline badges, rehearsal video, photo strip, program folds and table polish. */
+.archive-stats-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 18px}
+.archive-stats-grid .member-stat-card:nth-child(4){background:var(--card)}
+@media(min-width:768px){
+  .archive-stats-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .archive-stats-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.timeline-badges{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:2px}
+.timeline-badges .pill{margin:0;padding:1px 7px;font-size:.75rem;line-height:1.5}
+.concert-timeline li.is-cancelled .timeline-copy strong{color:var(--muted)}
+
+.rehearsal-video-card{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:center;margin:22px 0;padding:16px;border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:12px;background:var(--card)}
+.rehearsal-thumb{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--surface-soft);cursor:pointer}
+.rehearsal-thumb-img{display:block;aspect-ratio:16/10}
+.rehearsal-thumb-img img{width:100%;height:100%;object-fit:cover;transition:transform .28s ease}
+.rehearsal-thumb:hover .rehearsal-thumb-img img{transform:scale(1.03)}
+.rehearsal-body{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.rehearsal-body .pill{margin:0}
+.rehearsal-body h3{font:700 1.2rem/1.45 var(--serif);margin:0;color:var(--ink)}
+.rehearsal-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.rehearsal-actions a{display:inline-flex;align-items:center;min-height:44px;font-size:.9rem;color:var(--walnut);text-decoration:none}
+.rehearsal-actions a:hover{text-decoration:underline}
+@media(min-width:680px){.rehearsal-video-card{grid-template-columns:280px minmax(0,1fr);gap:24px;padding:18px 22px}}
+
+.concert-photo-strip-wrap{margin:22px 0 8px}
+.concert-strip-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+.concert-strip-head h3{font:600 1rem/1.5 var(--sans);margin:0;color:var(--ink)}
+.concert-strip-head a{display:inline-flex;align-items:center;min-height:40px;font-size:.875rem;color:var(--walnut)}
+.concert-photo-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.concert-strip-tile{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-soft)}
+.concert-strip-thumb{display:block;aspect-ratio:4/3}
+.concert-strip-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .28s ease}
+.concert-strip-tile:hover .concert-strip-thumb img{transform:scale(1.03)}
+@media(min-width:768px){.concert-photo-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
+
+.concert-program-fold{margin-top:24px;border-top:1px solid var(--line)}
+.concert-program-fold>summary{font-family:var(--serif);font-weight:700;font-size:1.25rem;color:var(--ink);padding:14px 0}
+.concert-program-tools{margin:0 0 12px}
+.set-item[hidden]{display:none}
+
+.archive-cancelled-fold{margin:10px 0 28px;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;background:var(--card);padding:0 18px}
+.archive-cancelled-fold>summary{font-weight:600;color:var(--red);padding:14px 0}
+.archive-cancelled-fold .concert-section{padding:20px 0 28px}
+.archive-cancelled-fold .concert-pagination{display:none}
+
+th.is-cancelled-col{background:var(--surface-peach);color:var(--red)}
+td.is-cancelled-col{background:var(--surface-peach)}
+.rep-table-cell{display:flex;flex-direction:column;align-items:center;gap:3px}
+.rep-table-cell a{min-height:auto;padding:2px 0}
+.rep-table-cell .pill{margin:0;padding:0 6px;font-size:.6875rem;line-height:1.5}
