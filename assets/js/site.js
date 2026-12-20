@@ -275,7 +275,7 @@ function video(entry, concert=null) {
   trigger.append(play);
   trigger.addEventListener('click',()=>openYoutubeDialog(info,title,trigger));
   const body=el('div',null,'video-card-body');
-  const meta=add(el('div',null,'video-card-meta'),el('strong','공연 영상'),info.startLabel?pill(info.startLabel,'navy'):null);
+  const meta=add(el('div',null,'video-card-meta'),el('strong','공연 영상'),info.startLabel?el('span',info.startLabel,'video-start-tag'):null);
   const actions=el('div',null,'video-card-actions');
   const b=el('button','공연 영상 보기','button video-button');b.type='button';
   b.addEventListener('click',()=>openYoutubeDialog(info,title,b));
@@ -390,9 +390,12 @@ function unitMedia(event) {
   }
   box.append(gallery);return box;
 }
+const UNIT_TYPE_LABELS={wedding:'결혼축가',outreach:'병원 · 나눔 음악회',other:'작은 무대'};
+function unitTypeLabel(type) { return UNIT_TYPE_LABELS[type] || '작은 무대'; }
 function unitCard(event, compact=false) {
   const card=el('article',null,`unit-card${compact?' unit-compact':''}`);
   card.dataset.unitId=event.id;
+  card.dataset.unitType=event.type || 'other';
   if(!compact)card.id=event.id;
   const [year,month,day]=event.date.split('-');
   const stamp=el('time',null,'unit-date');stamp.dateTime=event.date;
@@ -401,8 +404,10 @@ function unitCard(event, compact=false) {
   const body=el('div',null,'unit-copy');
   const title=el('h3');title.append(compact?link(event.title,`unit.html#${event.id}`):document.createTextNode(event.title));
   const participants=unitParticipants(event);
-  add(body,pill(event.status==='scheduled'?'공연 예정':'공연 완료',event.status==='scheduled'?'red':''),title,
-    el('p',event.venue,'unit-venue'));
+  const statusRow=add(el('div',null,'unit-status-row'),
+    pill(event.status==='scheduled'?'공연 예정':'공연 완료',event.status==='scheduled'?'red':''),
+    !compact?el('span',unitTypeLabel(event.type),'unit-type-badge'):null);
+  add(body,statusRow,title,el('p',event.venue,'unit-venue'));
   if(event.description && !compact)body.append(el('p',event.description,'unit-description'));
   if(!compact && event.status==='scheduled')body.append(el('p','함께 나눌 음악을 준비하고 있습니다.','unit-description'));
   const names=el('ul',null,'unit-members');names.setAttribute('aria-label','참여 멤버');
@@ -410,11 +415,23 @@ function unitCard(event, compact=false) {
     const member=memberMap.get(person.member_id);
     names.append(add(el('li'),memberLink(member,memberName(member))));
   }
-  add(body,el('p',`${participants.length}명 참여 · ${event.songs.length}곡`,'unit-count'),names);
+  const eventVideos=!compact?event.songs.map(s=>({song:s,info:parseYoutubeInfo(s.videoUrl)})).filter(x=>x.info):[];
+  const countText=`${participants.length}명 참여 · ${event.songs.length}곡${eventVideos.length?` · 영상 ${eventVideos.length}편`:''}`;
+  add(body,el('p',countText,'unit-count'),names);
   if(compact)body.append(el('p',event.songs.map(song=>song.title).join(' · '),'unit-song-preview'));
   else {
     const summary=el('p',event.songs.map(song=>song.title).join(' · '),'unit-song-preview');
-    const detail=disclosure('프로그램 자세히 보기','unit-program');
+    // Surface direct video playback & archive link right on the card without extra clicks.
+    const quickActions=el('div',null,'unit-quick-actions');
+    if(eventVideos.length) {
+      const first=eventVideos[0];
+      const vBtn=el('button',`연주 영상 보기${first.info.startLabel?` · ${first.info.startLabel}`:''}`,'button primary unit-video-cta');
+      vBtn.type='button';
+      vBtn.addEventListener('click',()=>openYoutubeDialog(first.info,first.song.title,vBtn));
+      quickActions.append(vBtn);
+    }
+    quickActions.append(link(`${year} 아카이브에서 보기 ↗`,`archive.html?year=${year}#unit-${event.id}`,'unit-archive-link'));
+    const detail=disclosure(`프로그램 자세히 보기 (${event.songs.length}곡)`,'unit-program');
     const list=el('ol');
     for(const song of [...event.songs].sort((a,b)=>a.order-b.order)) {
       const item=el('li');
@@ -432,12 +449,13 @@ function unitCard(event, compact=false) {
       if(v)item.append(v);
       list.append(item);
     }
-    detail.append(list);add(body,summary,detail);
+    detail.append(list);add(body,summary,quickActions,detail);
   }
   add(card,stamp,body);
   if(!compact) {
     const media=unitMedia(event);
     if(media?.classList.contains('unit-poster'))card.classList.add('unit-has-poster');
+    if(media?.classList.contains('unit-media-mixed') || event.description)card.classList.add('unit-featured');
     add(card,media);
   }
   return card;
@@ -460,12 +478,60 @@ function unitPage() {
   main.append(hero);
   if(unitError){main.append(unitLoadNotice());return;}
   const schedule=unitSchedule(unitPerformances);
-  for(const [title,id,events,empty] of [
-    ['예정된 작은 무대','unit-upcoming',schedule.upcoming,'새로운 작은 무대를 준비하면 이곳에서 전하겠습니다.'],
-    ['지나온 작은 무대','unit-past',schedule.past,'작은 무대의 기록을 차곡차곡 모읍니다.']]) {
-    const group=section(title);group.id=id;
-    group.append(events.length?add(el('div',null,'unit-grid'),...events.map(event=>unitCard(event))):el('p',empty,'empty-state'));
-    main.append(group);
+  // Summary stats strip matching the site's recap pattern
+  const completed=schedule.past;
+  const totalSongs=completed.reduce((sum,e)=>sum+e.songs.length,0);
+  const totalVideos=completed.reduce((sum,e)=>sum+e.songs.filter(s=>Boolean(parseYoutubeInfo(s.videoUrl))).length,0);
+  const totalMedia=completed.reduce((sum,e)=>sum+(e.media || []).filter(m=>m.reviewed===true && safeMedia(m.path)).length,0);
+  const statsGrid=el('div',null,'archive-stats-grid cols-4 unit-stats-grid');
+  for(const [val,label,note] of [
+    [`${completed.length}회`,'완료된 작은 무대','결혼축가 · 음악회'],
+    [`${totalSongs}곡`,'함께한 곡','프로그램 기준'],
+    [`${totalVideos}편`,'연결된 영상','바로 재생 가능'],
+    [`${totalMedia}장`,'현장 스케치 · 포스터','공개 자료 기준']
+  ]) {
+    statsGrid.append(add(el('div',null,'member-stat-card'),el('b',val),el('span',label),el('small',note)));
+  }
+  main.append(statsGrid);
+  // Show upcoming stages first only when scheduled; otherwise prioritize completed stages.
+  const upcomingSection=section('예정된 작은 무대');upcomingSection.id='unit-upcoming';
+  if(schedule.upcoming.length) {
+    upcomingSection.append(add(el('div',null,'unit-grid'),...schedule.upcoming.map(event=>unitCard(event))));
+    main.append(upcomingSection);
+  }
+  const pastSection=section('지나온 작은 무대');pastSection.id='unit-past';
+  if(schedule.past.length) {
+    const types=[...new Set(schedule.past.map(e=>e.type || 'other'))];
+    const grid=add(el('div',null,'unit-grid'),...schedule.past.map(event=>unitCard(event)));
+    if(types.length>1) {
+      const filterBar=el('div',null,'rep-genre-chips unit-filter-chips');
+      filterBar.setAttribute('role','group');filterBar.setAttribute('aria-label','작은 무대 유형 필터');
+      const btns=[];
+      const applyFilter=target=>{
+        btns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.type===target)));
+        grid.querySelectorAll('.unit-card').forEach(card=>{
+          card.hidden=Boolean(target) && card.dataset.unitType!==target;
+        });
+      };
+      for(const [val,label] of [['',`전체 (${schedule.past.length})`],...types.map(t=>[t,`${unitTypeLabel(t)} (${schedule.past.filter(e=>(e.type||'other')===t).length})`])]) {
+        const b=el('button',label,'rep-genre-chip');b.type='button';b.dataset.type=val;
+        b.addEventListener('click',()=>applyFilter(val));
+        btns.push(b);filterBar.append(b);
+      }
+      applyFilter('');
+      pastSection.append(filterBar);
+    }
+    pastSection.append(grid);
+  } else {
+    pastSection.append(el('p','작은 무대의 기록을 차곡차곡 모읍니다.','empty-state'));
+  }
+  main.append(pastSection);
+  if(!schedule.upcoming.length) {
+    upcomingSection.classList.add('unit-upcoming-compact');
+    upcomingSection.append(add(el('div',null,'unit-invite-card'),
+      el('p','새로운 작은 무대를 준비하면 이곳에서 전하겠습니다. 결혼축가나 작은 음악회 초청을 고민 중이시라면 언제든 문의해 주세요.'),
+      link('공연 초청 문의하기 ↗','index.html#performance-inquiry','button')));
+    main.append(upcomingSection);
   }
 }
 function performanceInquiry() {
