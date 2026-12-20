@@ -61,7 +61,8 @@ def approved_files(base=ROOT):
 
 def validate_data(base=ROOT, manifest_base=ROOT):
     site=load(base,'data/site.json'); members=load(base,'data/members.json'); songs=load(base,'data/songs.json')
-    keys(site,{'name','description','groupImage','channels','years','sources'},'site')
+    keys(site,{'name','theme','description','groupImage','channels','years','sources'},'site')
+    require(site.get('theme','default') in {'default','christmas'},'Unsupported site theme')
     allowed=set(approved_files(manifest_base))
     source_ids=unique(site['sources'],'sources')
     for s in site['sources']: keys(s,SOURCE_KEYS,'source')

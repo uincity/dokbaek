@@ -8,6 +8,70 @@ const inquiryBody='안녕하세요. 집단적독백 공연 초청을 문의드�
 const inquiryMailto=`mailto:${inquiryEmail}?subject=${encodeURIComponent(inquirySubject)}&body=${encodeURIComponent(inquiryBody)}`;
 let site, members, songs, concerts, memberMap, songMap, sourceMap;
 let unitPerformances=[], unitError=null;
+let activeTheme='default', themeToggleButton=null;
+function svgEl(tag, attrs={}) {
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));
+  return node;
+}
+function snowflakeIcon() {
+  const svg=svgEl('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','aria-hidden':'true'});
+  for(const d of ['M12 2v20','M3.34 7l17.32 10','M20.66 7L3.34 17','M9.5 4.5L12 7l2.5-2.5','M9.5 19.5L12 17l2.5 2.5']) {
+    svg.append(svgEl('path',{d}));
+  }
+  return svg;
+}
+function playIcon() {
+  const svg=svgEl('svg',{viewBox:'0 0 24 24',fill:'currentColor','aria-hidden':'true'});
+  svg.append(svgEl('path',{d:'M7 5v14l11-7z'}));
+  return svg;
+}
+function christmasOrnament() {
+  // Minimal inline ornament keeps the seasonal accent CSP-safe and lightweight.
+  const svg=svgEl('svg',{viewBox:'0 0 120 84',fill:'none',class:'season-ornament','aria-hidden':'true'});
+  svg.append(
+    svgEl('path',{d:'M12 8C42 26 78 28 112 10',stroke:'#1F4E3D','stroke-width':'2.2','stroke-linecap':'round'}),
+    svgEl('path',{d:'M42 18l-10 12M42 18l8 14M68 22l-10 12M68 22l10 12M92 17l-8 13M92 17l10 11',stroke:'#1F4E3D','stroke-width':'1.8','stroke-linecap':'round'}),
+    svgEl('line',{x1:'68',y1:'22',x2:'68',y2:'42',stroke:'#9E7B3B','stroke-width':'1.5'}),
+    svgEl('circle',{cx:'68',cy:'54',r:'13',fill:'#9B2C2C',stroke:'#9E7B3B','stroke-width':'1.8'}),
+    svgEl('path',{d:'M63 49a6 6 0 0 1 6-2',stroke:'#FFFCF7','stroke-width':'1.5','stroke-linecap':'round',opacity:'.7'}),
+    svgEl('line',{x1:'94',y1:'16',x2:'94',y2:'34',stroke:'#9E7B3B','stroke-width':'1.4'}),
+    svgEl('path',{d:'M94 34l3.2 7 7.6.8-5.7 5.2 1.5 7.5-6.6-3.8-6.6 3.8 1.5-7.5-5.7-5.2 7.6-.8z',fill:'#9E7B3B'}),
+    svgEl('circle',{cx:'42',cy:'22',r:'3.5',fill:'#9B2C2C'}),
+    svgEl('circle',{cx:'37',cy:'25',r:'2.8',fill:'#9B2C2C'})
+  );
+  return svg;
+}
+function applyTheme(theme) {
+  activeTheme=theme==='christmas'?'christmas':'default';
+  if(activeTheme==='christmas')document.documentElement.dataset.theme='christmas';
+  else delete document.documentElement.dataset.theme;
+  if(themeToggleButton) {
+    const isChristmas=activeTheme==='christmas';
+    themeToggleButton.setAttribute('aria-pressed',String(isChristmas));
+    themeToggleButton.replaceChildren(snowflakeIcon(),el('span',isChristmas?'크리스마스 테마 끄기':'크리스마스 테마 켜기'));
+  }
+}
+function initSeasonDecor() {
+  if(document.querySelector('.snow-layer'))return;
+  const layer=el('div',null,'snow-layer');
+  layer.setAttribute('aria-hidden','true');
+  for(let i=0;i<10;i++)layer.append(el('span',null,'snowflake'));
+  document.body.append(layer);
+}
+function initThemeToggle() {
+  const footer=document.querySelector('.site-footer');
+  const links=document.querySelector('#footer-links');
+  if(!footer || !links)return;
+  const controls=el('div',null,'footer-controls');
+  links.before(controls);
+  controls.append(links);
+  themeToggleButton=el('button',null,'theme-toggle');
+  themeToggleButton.type='button';
+  themeToggleButton.addEventListener('click',()=>applyTheme(activeTheme==='christmas'?'default':'christmas'));
+  controls.append(themeToggleButton);
+  applyTheme(activeTheme);
+}
 const evidenceLabels = {confirmed:'', planned:'진행 계획', program:'인쇄 프로그램'};
 function evidenceText(entry) {
   return [evidenceLabels[entry.evidenceStatus], entry.isEncore ? '앵콜' : ''].filter(Boolean).join(' · ');
@@ -52,7 +116,7 @@ function image(path, alt, className='', eager=false, fullResolution=false) {
   if(eager && !fullResolution)img.fetchPriority='high';
   img.addEventListener('error',fallback,{once:true});
   if(info && !fullResolution){
-    img.sizes=className==='credit-avatar' ? '68px' : className==='print-image' ? '(min-width:768px) 240px, 45vw' : className==='group-art' ? '(min-width:1200px) 1120px, calc(100vw - 40px)' : page==='members' ? '(min-width:1000px) 140px, (min-width:431px) 28vw, 42vw' : eager ? '(min-width:1200px) 1120px, calc(100vw - 40px)' : 'auto, (min-width:1200px) 1120px, calc(100vw - 40px)';
+    img.sizes=className==='credit-avatar' ? '68px' : className==='print-image' ? '(min-width:768px) 240px, 45vw' : className==='group-art' ? '(min-width:1200px) 1120px, calc(100vw - 40px)' : className==='video-showcase-thumb' ? '(min-width:1024px) 280px, (min-width:600px) 46vw, calc(100vw - 40px)' : className==='year-highlight-thumb' ? '(min-width:820px) 520px, calc(100vw - 40px)' : page==='members' ? '(min-width:1000px) 140px, (min-width:431px) 28vw, 42vw' : eager ? '(min-width:1200px) 1120px, calc(100vw - 40px)' : 'auto, (min-width:1200px) 1120px, calc(100vw - 40px)';
     img.srcset=info.variants.map(([src,width])=>`${src} ${width}w`).join(', ');
     img.src=info.variants.at(-1)[0];
   }else img.src=path.split('/').map(encodeURIComponent).join('/');
@@ -172,28 +236,39 @@ dialog.addEventListener('keydown',event=>{
   else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}
 });
 dialog.addEventListener('click',event=>{ if(event.target===dialog) { const r=dialog.getBoundingClientRect(); if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) dialog.close(); } });
-function video(entry) {
-  if (!entry.videoUrl) return null;
-  const url = new URL(entry.videoUrl);
+function parseYoutubeInfo(videoUrl) {
+  if (!videoUrl) return null;
+  let url;
+  try { url=new URL(videoUrl); } catch { return null; }
   let id=null;
   if (url.hostname==='youtu.be') id=url.pathname.slice(1);
   if (['www.youtube.com','youtube.com'].includes(url.hostname)) id=url.searchParams.get('v');
   if (!id || !/^[\w-]{11}$/.test(id)) return null;
+  const rawStart=url.searchParams.get('t') || url.searchParams.get('start');
+  const startSeconds=rawStart && /^\d+s?$/.test(rawStart) ? parseInt(rawStart,10) : 0;
+  const startLabel=startSeconds>0 ? `${Math.floor(startSeconds/60)}:${String(startSeconds%60).padStart(2,'0')}부터` : '';
+  return {id,startSeconds,startLabel,url:videoUrl};
+}
+function openYoutubeDialog(info, title, trigger) {
+  const frame=el('iframe');
+  frame.src=`https://www.youtube-nocookie.com/embed/${info.id}${info.startSeconds>0?`?start=${info.startSeconds}`:''}`;
+  frame.title=`${title} · 집단적독백 공연 영상`;
+  frame.allow='fullscreen';
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  openDialog(title || '공연 영상',frame,trigger);
+}
+function video(entry) {
+  const info=parseYoutubeInfo(entry.videoUrl);
+  if (!info) return null;
   const title=entry.title || songMap.get(entry.songId)?.title || entry.originalTitle || '공연';
   const card=el('div',null,'video-card');
-  const thumbnail=external(`${title} · YouTube에서 보기`,entry.videoUrl);thumbnail.className='video-thumbnail';
-  const img=el('img');img.src=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;img.alt=`${title} 공연 영상 썸네일`;img.loading='lazy';img.decoding='async';
+  const thumbnail=external(`${title} · YouTube에서 보기`,info.url);thumbnail.className='video-thumbnail';
+  const img=el('img');img.src=`https://i.ytimg.com/vi/${info.id}/hqdefault.jpg`;img.alt=`${title} 공연 영상 썸네일`;img.loading='lazy';img.decoding='async';
   img.addEventListener('error',()=>img.remove(),{once:true});
   thumbnail.replaceChildren(img,el('span','YouTube에서 보기 ↗','video-caption'));
   card.append(thumbnail);
   const b=el('button','공연 영상 보기','button video-button');
-  b.addEventListener('click',()=>{
-    const frame=el('iframe'); frame.src=`https://www.youtube-nocookie.com/embed/${id}`;
-    const start=url.searchParams.get('t') || url.searchParams.get('start');
-    if(start && /^\d+s?$/.test(start))frame.src+=`?start=${parseInt(start,10)}`;
-    frame.title='집단적독백 공연 영상'; frame.allow='fullscreen'; frame.referrerPolicy='strict-origin-when-cross-origin';
-    openDialog('공연 영상',frame,b);
-  }); card.append(b);return card;
+  b.addEventListener('click',()=>openYoutubeDialog(info,title,b)); card.append(b);return card;
 }
 function preview(c) {
   const card=el('article',null,'concert-preview');
@@ -405,14 +480,80 @@ function performanceInquiry() {
     el('p','버튼을 누르면 기본 메일 앱에서 편지를 작성합니다. 발송은 메일 앱에서 직접 진행해주세요.','source-note'));
   return card;
 }
+function homeVideoShowcase() {
+  // Local approved artwork avoids external thumbnail requests blocked by CSP.
+  const picks=[
+    {concertId:'2026-10-18-gallery',songId:'gently-by-your-side',thumb:'public-media/2026-10-18-gallery/sketch-04.webp',meta:'2026.10.18 · 고덕우 갤러리'},
+    {concertId:'2026-10-18-gallery',songId:'manha-carnaval',thumb:'public-media/2026-10-18-gallery/sketch-05.webp',meta:'2026.10.18 · 고덕우 갤러리'},
+    {concertId:'2026-10-18-gallery',songId:'trot-medley',thumb:'public-media/2026-10-18-gallery/sketch-06.webp',meta:'2026.10.18 · 고덕우 갤러리'},
+    {concertId:'unit-sunset-20261024',songId:'ijeoya',thumb:'image/노을음악회1.png',meta:'2026.10.24 · 작은 무대 노을음악회'}
+  ];
+  const cards=[];
+  for(const pick of picks) {
+    const concert=concerts.find(c=>c.id===pick.concertId);
+    const entry=concert?.setlist.find(e=>e.songId===pick.songId && e.videoUrl);
+    const info=parseYoutubeInfo(entry?.videoUrl);
+    if(!concert || !entry || !info)continue;
+    const title=entry.title || songMap.get(entry.songId)?.title || entry.originalTitle;
+    const performers=[...new Set((entry.credits || []).map(cr=>memberMap.get(cr.memberId)).filter(Boolean).map(memberName))].join(' · ');
+    const card=el('article',null,'video-showcase-card');
+    const trigger=el('button',null,'video-showcase-trigger');trigger.type='button';
+    trigger.setAttribute('aria-label',`${title} 공연 영상 재생`);
+    const thumb=image(pick.thumb,`${title} 현장 스케치`,'video-showcase-thumb');
+    const play=el('span',null,'video-play-badge');play.append(playIcon());
+    add(trigger,thumb,play,info.startLabel?el('span',info.startLabel,'video-time-badge'):null);
+    trigger.addEventListener('click',()=>openYoutubeDialog(info,title,trigger));
+    const body=el('div',null,'video-showcase-body');
+    const actions=el('div',null,'video-showcase-actions');
+    const watch=el('button','영상 재생','');watch.type='button';
+    watch.addEventListener('click',()=>openYoutubeDialog(info,title,watch));
+    add(actions,watch,external('YouTube ↗',info.url));
+    add(body,el('span',pick.meta,'video-showcase-meta'),el('h3',title),performers?el('small',performers):null,actions);
+    add(card,trigger,body);cards.push(card);
+  }
+  if(!cards.length)return null;
+  const s=section('영상으로 다시 보는 무대',link('공연 영상 전체 보기 ↗','archive.html?year=2026'));
+  s.id='video-highlights';
+  s.append(add(el('div',null,'video-showcase-grid'),...cards));
+  return s;
+}
+function homeRecapStrip() {
+  const regularDone=concerts.filter(c=>!c.unitEventId && concertStatus(c)==='completed');
+  const unitDone=unitPerformances.filter(e=>e.status==='completed');
+  const videoCount=concerts.reduce((sum,c)=>sum+c.setlist.filter(e=>Boolean(parseYoutubeInfo(e.videoUrl))).length,0);
+  const songCount=memberRepertoireIds(concerts).size;
+  const s=section('한눈에 보는 기록');s.id='year-recap';
+  const grid=el('div',null,'home-recap');
+  const latestYear=regularDone.map(c=>c.year).sort((a,b)=>b-a)[0] || site.years[0].year;
+  const items=[
+    [`${regularDone.length}회`,'완료된 정규 공연','2025~2026 공식 무대',`archive.html?year=${latestYear}`],
+    [`${unitDone.length}회`,'독백의 작은 무대','결혼축가 · 병원 음악회','unit.html'],
+    [`${videoCount}편`,'연결된 공연 영상','바로 꺼내 보는 라이브','#video-highlights'],
+    [`${songCount}곡`,'함께한 레퍼토리','멤버 참여곡 기준','repertoire.html']
+  ];
+  for(const [value,label,note,href] of items) {
+    grid.append(add(link('',href,'recap-card'),el('b',value),el('span',label),el('small',note)));
+  }
+  s.append(grid);
+  return s;
+}
 function home() {
   const hero=heading('기타로 만나, 함께 웃고, 무대에서 만납니다.','DOKBAEK · ACOUSTIC CLUB','익숙한 노래부터 재즈와 영화음악, 작은 소품곡까지. 클래식 기타로 함께 음악을 즐기는 사람들, 집단적독백입니다.');
   hero.classList.add('home-hero');
-  hero.append(add(el('div',null,'actions'),link('공연소식 보기','#upcoming','button primary'),link('지난 공연 보기','#past-shows','button')));
+  const badge=el('p',null,'season-badge');
+  add(badge,snowflakeIcon(),el('span','2026 연말 에디션 · 한 해의 기록을 열며'));
+  hero.prepend(badge,christmasOrnament());
+  const schedule=homeSchedule(concerts);
+  const regularPast=schedule.past.filter(c=>!c.unitEventId);
+  const completedPast=regularPast.filter(c=>concertStatus(c)==='completed');
+  const cancelledPast=regularPast.filter(c=>concertStatus(c)==='cancelled');
+  const hasVideos=concerts.some(c=>c.setlist.some(e=>Boolean(parseYoutubeInfo(e.videoUrl))));
+  const heroActions=add(el('div',null,'actions'),link(schedule.upcoming.length?'공연소식 보기':'2026 무대 보기','#upcoming','button primary'),link('지난 공연 보기','#past-shows','button'));
+  if(hasVideos)heroActions.append(link('연주 영상 보기','#video-highlights','button'));
+  hero.append(heroActions);
   hero.append(image(site.groupImage,'집단적독백 밴드 단체 이미지','group-art',true));
   main.append(hero);
-  const schedule=homeSchedule(concerts);
-  const upcoming=section('다음 공연');upcoming.id='upcoming';upcoming.classList.add('upcoming-section');
+  const upcoming=section(schedule.upcoming.length?'다음 공연':'2026 우리의 무대');upcoming.id='upcoming';upcoming.classList.add('upcoming-section');
   if(schedule.upcoming.length) {
     const [first,...rest]=schedule.upcoming;
     const feature=el('article',null,'upcoming-feature');feature.dataset.concertId=first.id;
@@ -433,29 +574,58 @@ function home() {
     if(poster){feature.classList.add('has-poster');feature.append(printButton(first,poster,'upcoming-poster'));}
     upcoming.append(feature);
     if(rest.length)upcoming.append(add(el('div',null,'card-grid'),...rest.map(preview)));
+  } else if(completedPast.length) {
+    // Showcase the latest completed concert instead of a bare empty state between seasons.
+    const featured=completedPast[0];
+    const photos=performancePhotos(featured);
+    const coverPhoto=photos.find(p=>p.placement==='cover') || photos[0];
+    const featuredVideos=featured.setlist.filter(e=>Boolean(parseYoutubeInfo(e.videoUrl))).length;
+    const card=el('article',null,'year-highlight');
+    const copy=el('div',null,'year-highlight-copy');
+    const actions=el('div',null,'actions');
+    actions.append(link(`그날의 사진과 이야기${photos.length?` · ${photos.length}장`:''} ↗`,concertDetailLink(featured),'button primary'));
+    if(featuredVideos)actions.append(link(`연주 영상 ${featuredVideos}곡 보기`,'#video-highlights','button'));
+    actions.append(link('공연 프로그램 보기',concertLink(featured),'button'));
+    add(copy,pill(`${featured.year} 하이라이트`,'red'),el('h3',featured.title),el('p',dateText(featured),'show-date'),
+      add(el('p',null,'show-venue'),venueLink(featured.venue)),el('p',featured.story),actions);
+    card.append(copy);
+    if(coverPhoto) {
+      const mediaLink=link('',concertDetailLink(featured),'year-highlight-media');
+      add(mediaLink,image(coverPhoto.path,coverPhoto.alt,'year-highlight-thumb'),el('span',`${featured.venue} 현장 스케치 · 포토 에세이 보기 ↗`,'year-highlight-caption'));
+      card.append(mediaLink);
+    }
+    upcoming.append(card);
   } else upcoming.append(add(el('div',null,'schedule-empty'),el('p','다음 공연을 준비 중입니다.'),link('레퍼토리 살펴보기 ↗','repertoire.html','button')));
   if(schedule.pending.length) {
     const d=disclosure('일정 확인 중','schedule-pending');
     for(const c of schedule.pending)d.append(add(el('p'),link(`${c.title} · ${dateText(c)}`,concertLink(c))));
     upcoming.append(d);
   }
-  main.append(upcoming);
+  main.append(upcoming,homeRecapStrip());
+  const videosSection=homeVideoShowcase();
+  if(videosSection)main.append(videosSection);
   const music=section('우리가 연주하는 음악',link('레퍼토리 살펴보기 ↗','repertoire.html'));
   const highlights=el('div',null,'music-highlights');
   for(const [title,copy] of [['익숙한 노래','함께 흥얼거릴 수 있는 멜로디.'],['재즈와 보사노바','기타로 나누는 가벼운 리듬.'],['영화음악과 소품','짧은 선율에 담긴 장면들.'],['클래식 기타의 매력','여섯 줄이 들려주는 다양한 소리.']])highlights.append(add(el('article'),el('h3',title),el('p',copy)));
   music.append(highlights);main.append(music);
-  const together=section('함께 만드는 시간');together.classList.add('together-section');
-  add(together,el('p','연습하고 이야기하고, 다시 기타를 잡습니다. 함께 소리를 맞추고 무대를 준비하는 시간도 우리가 음악을 즐기는 방법입니다.'),link('집단적독백 이야기 ↗','about.html','button'));main.append(together);
-  const recentConcerts=schedule.past.filter(c=>!c.unitEventId);
-  const recent=section('지난 공연',link('아카이브 보기 ↗',`archive.html?year=${recentConcerts[0]?.year || site.years[0].year}`));recent.id='past-shows';
-  recent.append(add(el('div',null,'card-grid'),...recentConcerts.slice(0,2).map(preview)));main.append(recent);
+  const recent=section('지난 공연',link('아카이브 보기 ↗',`archive.html?year=${completedPast[0]?.year || regularPast[0]?.year || site.years[0].year}`));recent.id='past-shows';
+  recent.append(add(el('div',null,'card-grid'),...completedPast.slice(0,2).map(preview)));
+  if(cancelledPast.length) {
+    const cancelledFold=disclosure(`취소된 공연 기록 보기 (${cancelledPast.length})`,'past-cancelled-fold');
+    for(const c of cancelledPast)cancelledFold.append(add(el('p'),link(`${c.no?`No.${c.no} · `:''}${c.title} · ${dateText(c)} (취소)`,concertLink(c))));
+    recent.append(cancelledFold);
+  }
+  main.append(recent);
   add(main,unitHomePreview());
   const years=section('한 해씩, 한 장씩'); const grid=el('div',null,'year-grid');
   for (const y of site.years) {
     const card=link('',`archive.html?year=${y.year}`,'year-card');
     add(card,el('span',y.year,'year-number'),el('span','↗','arrow'),el('h3',y.title),el('p',y.phrase)); grid.append(card);
   }
-  years.append(grid); add(main,years,stats(concerts,false,true),performanceInquiry());
+  years.append(grid);
+  const together=section('함께 만드는 시간');together.classList.add('together-section');
+  add(together,el('p','연습하고 이야기하고, 다시 기타를 잡습니다. 함께 소리를 맞추고 무대를 준비하는 시간도 우리가 음악을 즐기는 방법입니다.'),link('집단적독백 이야기 ↗','about.html','button'));
+  add(main,years,together,performanceInquiry());
 }
 function seoulToday(now=new Date()) {
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
@@ -1039,6 +1209,9 @@ const footerInquiry=link(`공연 문의 · ${inquiryEmail}`,inquiryMailto,'foote
 document.querySelector('.site-footer').insertBefore(footerInquiry,document.querySelector('.site-footer>small'));
 try {
   [site,members,songs]=await Promise.all(['data/site.json','data/members.json','data/songs.json'].map(load));
+  activeTheme=site.theme==='christmas'?'christmas':'default';
+  applyTheme(activeTheme);
+  initSeasonDecor();
   site.years.sort((a,b)=>b.year-a.year);
   concerts=(await Promise.all(site.years.map(y=>load(y.file)))).flat().filter(c=>['public','public-summary'].includes(c.visibility));
   memberMap=new Map(members.map(m=>[m.id,m]));songMap=new Map(songs.map(s=>[s.id,s]));sourceMap=new Map(site.sources.map(s=>[s.id,s]));
@@ -1062,6 +1235,7 @@ try {
     }
     document.querySelector('#footer-links').append(channelLink);
   }
+  initThemeToggle();
   revealHash();
   initArchiveMotion();
 } catch(error) {

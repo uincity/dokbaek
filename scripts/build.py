@@ -1,6 +1,6 @@
 """Produce a release solely from the explicit allowlist; no third-party packages."""
 from pathlib import Path
-import json, shutil, struct, uuid
+import json, re, shutil, struct, uuid
 from validate import ROOT, approved_files, validate_data, validate_dist, require
 
 def strip_metadata(data,suffix):
@@ -48,6 +48,7 @@ def strip_metadata(data,suffix):
 
 def build():
     info=validate_data()
+    theme=json.loads((ROOT/'data/site.json').read_text(encoding='utf-8')).get('theme','default')
     target=(ROOT/'dist').resolve()
     require(target.parent==ROOT.resolve() and target.name=='dist','Build target must be workspace/dist')
     require(not target.is_symlink(),'Refusing a linked dist directory')
@@ -60,6 +61,12 @@ def build():
             if rel.startswith('data/concerts-'):
                 public=[c for c in json.loads(src.read_text(encoding='utf-8')) if c['visibility'] in {'public','public-summary'}]
                 dst.write_text(json.dumps(public,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+            elif rel.endswith('.html'):
+                # Inject the configured theme at build time to prevent an initial color flash.
+                html=src.read_text(encoding='utf-8')
+                if theme!='default':
+                    html=re.sub(r'<html\b(?![^>]*\bdata-theme=)([^>]*)>',lambda m:f'<html{m.group(1)} data-theme="{theme}">',html,count=1)
+                dst.write_text(html,encoding='utf-8')
             elif src.suffix.lower() in {'.png','.jpg','.jpeg','.webp'}:dst.write_bytes(strip_metadata(src.read_bytes(),src.suffix.lower()))
             else:shutil.copyfile(src,dst)
         (staging/'.nojekyll').touch()

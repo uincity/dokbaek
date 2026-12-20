@@ -72,6 +72,14 @@ class PublicDataChecks(unittest.TestCase):
         for fg,bg in [('ink','paper'),('muted','paper'),('walnut','card'),('red','paper')]:
             values=sorted([luminance(colour(fg)),luminance(colour(bg))])
             self.assertGreaterEqual((values[1]+.05)/(values[0]+.05),4.5,(fg,bg))
+        christmas_block=re.search(r':root\[data-theme="christmas"\]\s*\{([^}]+)\}',css)
+        self.assertIsNotNone(christmas_block,'Missing christmas theme variables')
+        def xcolour(name):return re.search(r'--'+name+r':(#[A-Fa-f0-9]{6})',christmas_block[1])[1]
+        for fg,bg in [('ink','paper'),('muted','paper'),('walnut','card'),('red','paper')]:
+            values=sorted([luminance(xcolour(fg)),luminance(xcolour(bg))])
+            self.assertGreaterEqual((values[1]+.05)/(values[0]+.05),4.5,('christmas',fg,bg))
+    def test_invalid_site_theme_rejected(self):
+        self.check_invalid(lambda d:d['data/site.json'].update(theme='halloween'))
     def test_webp_removes_exif_and_xmp_preserving_image_chunks(self):
         def chunk(kind,data):return kind+len(data).to_bytes(4,'little')+data+(b'\0' if len(data)%2 else b'')
         header=bytes([0x0c])+b'\0'*9
