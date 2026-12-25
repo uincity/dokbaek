@@ -1166,6 +1166,11 @@ function archive() {
   const motif=el('div',null,'album-art');motif.setAttribute('aria-hidden','true');
   add(motif,guitarDecoration(),el('p',y.phrase,'album-phrase'));
   add(album,title,motif,archiveStats(list));main.append(album);
+  if(year===2026) {
+    const gathering=section('송년모임');
+    add(gathering,el('p','12월 24일 저녁부터 25일 저녁까지, 크리스마스를 함께 보냈습니다.'),link('2026년 크리스마스 송년모임 후기 ↗','yearend-2026.html','button'));
+    main.append(gathering);
+  }
   if(y.historicalLineup) main.append(el('p',`${year}년에는 기타 ${y.historicalLineup.guitars}명과 매니저 ${y.historicalLineup.manager}명이 함께했습니다.`,'historical-note'));
   const navigation=section('그해의 무대');navigation.classList.add('year-navigation');navigation.append(timeline(list));
   const cal=disclosure('한 해 전체 보기','year-calendar');const grid=el('div',null,'calendar');
@@ -1804,8 +1809,10 @@ try {
     if(!site.years.some(y=>y.year===c.year))site.years.push({year:c.year,title:'공연 기록',phrase:'함께 나눈 음악의 순간',description:`${c.year}년에 함께한 공연과 작은 무대의 기록입니다.`});
   }
   site.years.sort((a,b)=>b.year-a.year);
-  main.replaceChildren();
-  ({index:home,archive,concert:concertPage,unit:unitPage,repertoire,members:memberPage,about}[page] || home)();
+  if(page!=='yearend-2026') {
+    main.replaceChildren();
+    ({index:home,archive,concert:concertPage,unit:unitPage,repertoire,members:memberPage,about}[page] || home)();
+  }
   if(unitError && ['archive','concert','repertoire','members'].includes(page))main.prepend(unitLoadNotice());
   const channelIcons={YouTube:'image/youtube.png',Instagram:'image/instagram.png'};
   for(const c of site.channels){
@@ -1821,6 +1828,6 @@ try {
   revealHash();
   initArchiveMotion();
 } catch(error) {
-  main.replaceChildren(add(el('div',null,'error'),el('h1','기록을 불러오지 못했습니다.'),el('p',location.protocol==='file:'?'로컬 서버로 사이트를 열어 주세요. README의 실행 방법을 참고하세요.':'잠시 후 새로고침해 주세요. 자료 파일을 확인해야 할 수 있습니다.'),link('다시 열기',location.href,'button')));
+  if(page!=='yearend-2026')main.replaceChildren(add(el('div',null,'error'),el('h1','기록을 불러오지 못했습니다.'),el('p',location.protocol==='file:'?'로컬 서버로 사이트를 열어 주세요. README의 실행 방법을 참고하세요.':'잠시 후 새로고침해 주세요. 자료 파일을 확인해야 할 수 있습니다.'),link('다시 열기',location.href,'button')));
   console.error(error);
 }

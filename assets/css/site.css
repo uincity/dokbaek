@@ -33,6 +33,9 @@ body{transition:background-color .28s ease,color .28s ease}
 .essay-closing{border-top:1px solid var(--line);padding-top:32px}
 .essay-closing p:last-child{margin-bottom:0}
 .essay-cover-photo,.essay-photo,.photo-viewer-frame{margin:0;min-width:0}
+[data-page="yearend-2026"] .essay-cover-photo img{width:100%;max-height:650px;object-fit:contain;background:var(--surface-warm)}
+[data-page="yearend-2026"] .essay-photo img{width:100%;border-radius:8px}
+.yearend-table{max-width:620px;margin:32px auto 0}
 .photo-button{display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:zoom-in}
 .essay-photo-image{display:block;aspect-ratio:3/2;background:var(--paper)}
 .essay-photo-image img{width:100%;height:100%;object-fit:contain}

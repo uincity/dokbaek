@@ -6,7 +6,8 @@
     "unit.html",
     "repertoire.html",
     "members.html",
-    "about.html"
+    "about.html",
+    "yearend-2026.html"
   ],
   "assets": [
     "assets/css/fonts.css",
@@ -194,6 +195,11 @@
     "image/optimized/f8ce1edf6a8f7ae6-1200.webp"
   ],
   "media": [
+    "public-media/2026-yearend/dinner.webp",
+    "public-media/2026-yearend/gift-portraits.webp",
+    "public-media/2026-yearend/gift-group.webp",
+    "public-media/2026-yearend/birthday.webp",
+    "public-media/2026-yearend/table.webp",
     "2026/포스터/포스터_노을음악회_20261024.jpg",
     "public-media/2025-no2-poster.jpg",
     "public-media/2025-no2-program.jpg",

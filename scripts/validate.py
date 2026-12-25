@@ -7,7 +7,7 @@ import json, re, sys, struct
 from unit_data import validate_units
 
 ROOT=Path(__file__).resolve().parents[1]
-PAGES={'index.html','archive.html','concert.html','unit.html','repertoire.html','members.html','about.html'}
+PAGES={'index.html','archive.html','concert.html','unit.html','repertoire.html','members.html','about.html','yearend-2026.html'}
 SOURCE_KEYS={'id','label','type'}
 MEMBER_KEYS={'id','nickname','displayName','showInIntroduction','avatar','roles','rolesStatus','characterRole','sourceIds'}
 PUBLIC_MEMBER_NAMES={
