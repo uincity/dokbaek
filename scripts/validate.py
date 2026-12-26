@@ -208,7 +208,7 @@ def validate_data(base=ROOT, manifest_base=ROOT):
         scan_text((base/p).read_text(encoding='utf-8'),member_data=p=='data/members.json')
     return {'files':data_files,'concerts':concerts,'songs':songs,'members':members,'units':units}
 
-def scan_text(text, *, member_data=False):
+def scan_text(text, *, member_data=False, public_names=()):
     # Only this explicitly authorized public inquiry address is permitted.
     for address in re.findall(r'\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b',text):
         require(address=='uuincity@naver.com','Unapproved email address found')
@@ -221,7 +221,7 @@ def scan_text(text, *, member_data=False):
             names='|'.join(map(re.escape,PUBLIC_MEMBER_NAMES.values()))
             text=re.sub(r'"displayName"\s*:\s*"(?:'+names+r')"','',text)
         for term in json.loads(terms_file.read_text(encoding='utf-8')):
-            require(term not in text,'A private identity term was found')
+            require(term in public_names or term not in text,'A private identity term was found')
 
 class References(HTMLParser):
     def __init__(self):super().__init__();self.paths=[]
@@ -237,7 +237,10 @@ def validate_dist(base):
     for rel in actual:
         p=base/rel
         if p.suffix in {'.html','.js','.css','.json'}:
-            content=p.read_text(encoding='utf-8');scan_text(content,member_data=rel=='data/members.json')
+            content=p.read_text(encoding='utf-8')
+            # The year-end article credits the letter to this approved public member.
+            public_names=(PUBLIC_MEMBER_NAMES['member-uni'],) if rel=='yearend-2026.html' else ()
+            scan_text(content,member_data=rel=='data/members.json',public_names=public_names)
             if p.suffix=='.css':
                 for target in re.findall(r'url\([\x22\x27]?([^\x22\x27)]+)[\x22\x27]?\)',content):
                     url=urlsplit(target)

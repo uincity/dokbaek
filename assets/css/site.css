@@ -35,7 +35,12 @@ body{transition:background-color .28s ease,color .28s ease}
 .essay-cover-photo,.essay-photo,.photo-viewer-frame{margin:0;min-width:0}
 [data-page="yearend-2026"] .essay-cover-photo img{width:100%;max-height:650px;object-fit:contain;background:var(--surface-warm)}
 [data-page="yearend-2026"] .essay-photo img{width:100%;border-radius:8px}
+[data-page="yearend-2026"] figcaption{text-align:center}
 .yearend-table{max-width:620px;margin:32px auto 0}
+.yearend-preview{display:flex;flex-wrap:wrap;align-items:center;gap:20px}
+.yearend-preview>div{flex:1 1 260px;min-width:0}
+.yearend-thumbnail{display:block;width:min(100%,240px);border-radius:8px}
+.yearend-thumbnail img{width:100%;height:auto;border-radius:inherit}
 .photo-button{display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:zoom-in}
 .essay-photo-image{display:block;aspect-ratio:3/2;background:var(--paper)}
 .essay-photo-image img{width:100%;height:100%;object-fit:contain}

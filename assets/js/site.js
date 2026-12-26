@@ -1168,7 +1168,18 @@ function archive() {
   add(album,title,motif,archiveStats(list));main.append(album);
   if(year===2026) {
     const gathering=section('송년모임');
-    add(gathering,el('p','12월 24일 저녁부터 25일 저녁까지, 크리스마스를 함께 보냈습니다.'),link('2026년 크리스마스 송년모임 후기 ↗','yearend-2026.html','button'));
+    const recapUrl='yearend-2026.html';
+    const thumbnail=link('',recapUrl,'yearend-thumbnail');
+    thumbnail.setAttribute('aria-label','즐거운 우리의 단체사진으로 송년모임 후기 열기');
+    const photo=el('img');
+    photo.src='public-media/2026-yearend/gift-group.webp';
+    photo.alt='즐거운 우리의 단체사진';
+    photo.width=1448;
+    photo.height=1086;
+    photo.loading='lazy';
+    thumbnail.append(photo);
+    const summary=add(el('div'),el('p','12월 24일 저녁부터 25일 저녁까지, 크리스마스를 함께 보냈습니다.'),link('2026년 크리스마스 송년모임 후기 ↗',recapUrl,'button'));
+    gathering.append(add(el('div',null,'yearend-preview'),thumbnail,summary));
     main.append(gathering);
   }
   if(y.historicalLineup) main.append(el('p',`${year}년에는 기타 ${y.historicalLineup.guitars}명과 매니저 ${y.historicalLineup.manager}명이 함께했습니다.`,'historical-note'));
